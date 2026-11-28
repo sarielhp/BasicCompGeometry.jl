@@ -705,9 +705,12 @@ function unwrapped(x_start, x_end)
     pieces = Tuple{Float64,Float64}[]
     x = x_start
     while x < x_end
-        boundary = (floor(x / 2pi) + 1) * 2pi
-        stop = min(x_end, boundary)
-        push!(pieces, (mod(x, 2pi), stop == boundary ? 2pi : mod(stop, 2pi)))
+        # Period index of x. Rounding can put x, sitting exactly on a period
+        # boundary, in the previous period, which would make no progress.
+        k = floor(Int, x / 2pi)
+        (k + 1) * 2pi <= x && (k += 1)
+        stop = min(x_end, (k + 1) * 2pi)
+        push!(pieces, (clamp(x - k * 2pi, 0.0, 2pi), clamp(stop - k * 2pi, 0.0, 2pi)))
         x = stop
     end
     return pieces
@@ -1277,41 +1280,13 @@ function draw_page_10!(
     # Draw Staircase Horizontal Segments in Bold Crimson
     set_source_rgb(cr, 0.8, 0.0, 0.0)
     set_line_width(cr, 3.0)
-    for (y_val, x_start, x_end) in stair_h_segments
-        k_start = floor(Int, x_start / (2pi))
-        k_end = floor(Int, x_end / (2pi))
-
-        if k_start == k_end
-            a1 = mod(x_start, 2pi)
-            a2 = mod(x_end, 2pi)
-            if a2 == 0.0 && x_end > x_start
-                a2 = 2pi
-            end
-            x1_p, y_p = map_plot(a1, y_val)
-            x2_p, _ = map_plot(a2, y_val)
-            Cairo.new_path(cr)
-            Cairo.move_to(cr, x1_p, y_p)
-            Cairo.line_to(cr, x2_p, y_p)
-            Cairo.stroke(cr)
-        else
-            curr_x = x_start
-            while curr_x < x_end
-                next_boundary = (floor(curr_x / (2pi)) + 1) * 2pi
-                seg_end = min(x_end, next_boundary)
-
-                a1 = mod(curr_x, 2pi)
-                a2 = seg_end == next_boundary ? 2pi : mod(seg_end, 2pi)
-
-                x1_p, y_p = map_plot(a1, y_val)
-                x2_p, _ = map_plot(a2, y_val)
-                Cairo.new_path(cr)
-                Cairo.move_to(cr, x1_p, y_p)
-                Cairo.line_to(cr, x2_p, y_p)
-                Cairo.stroke(cr)
-
-                curr_x = seg_end
-            end
-        end
+    for (y_val, x_start, x_end) in stair_h_segments, (a1, a2) in unwrapped(x_start, x_end)
+        x1_p, y_p = map_plot(a1, y_val)
+        x2_p, _ = map_plot(a2, y_val)
+        Cairo.new_path(cr)
+        Cairo.move_to(cr, x1_p, y_p)
+        Cairo.line_to(cr, x2_p, y_p)
+        Cairo.stroke(cr)
     end
 
     # Print number of vertical segments to the right of the bottom of the curve in large red font

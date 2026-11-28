@@ -65,7 +65,9 @@ class ExampleSmokeTest < Minitest::Test
       assert_equal 'ipe', REXML::Document.new(File.read(path)).root.name
     when '.png'
       assert_equal "\x89PNG\r\n\x1a\n".b, File.binread(path, 8)
-    when '.gif'
+    when '.svg'
+      assert_equal 'svg', REXML::Document.new(File.read(path)).root.name
+    when '.gif', '.mp4'
       frames, status = Open3.capture2e('ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v:0',
                                      '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', path)
       assert status.success?, frames

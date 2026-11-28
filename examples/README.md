@@ -41,7 +41,7 @@ counts, heatmap grids, and animation frames while retaining the main computation
 and rendering paths. It checks numerical approximation bounds and area/polarity
 invariants, validates PDFs and page counts, parses Ipe/SVG XML, and checks PNG
 signatures and GIF frame counts. It does not assess visual layout or exhaustively
-test every command-line option; the polar-bisector movie modes are not included.
+test every command-line option.
 CI merges these runs and the external-tool integration tests into Codecov.
 
 To run a small example directly:
