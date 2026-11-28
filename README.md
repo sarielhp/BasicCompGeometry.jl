@@ -65,7 +65,10 @@ A `.pdf` target also keeps `output/hull.ipe` for editing in Ipe. It needs Ipe's
 `ipetoipe` and LaTeX on `PATH`, whereas a `.ipe` target needs neither.
 `open_ipe` adds a LaTeX `\begin{figure}` fragment and page-coordinate drawing.
 `new_page!` starts another page, and `svg=true` adds one SVG per PDF page, so a
-multi-page figure gets editable Ipe, PDF, and SVG versions from one program.
+multi-page figure gets editable Ipe, PDF, and SVG versions from one program
+(`write_svg` converts pages to SVG directly, with labels typeset by Ipe).
+`movie` turns the pages of a canvas into frames, written as an animated SVG and
+a self-contained HTML player.
 Styles, themes, layers, multi-view pages (slides) with per-view cropping,
 insets, clipping, legends, scale bars, arrows, and dimension markers are covered
 in the [vector figures guide](docs/src/figures.md).

@@ -96,6 +96,48 @@ leave it in `clip_to`. `draw!` also fills a `CurvePolygon2D` with exact arcs.
 The [polar bisectory example](examples/polar_bisectory.md) writes a 13-page
 figure this way.
 
+## Native SVG
+
+`write_svg(canvas, base)` writes the same per-page SVG files as `compile_svg`
+without compiling a PDF: it converts the Ipe objects directly, resolving the
+stylesheet (colors, pens, dashes, arrows, marks, tilings, opacities) with
+`parse_stylesheet`. Only the labels go through Ipe: every distinct label is
+typeset once by `ipetoipe` (so metrics and alignment are Ipe's own), cut out of
+its page with `pdftocairo`, and placed as shared glyphs. Each page is cropped to
+its objects, or per view through `VIEWBBOX`. `svg_pages(canvas)` returns the
+documents as strings. To use it from `figure` or `open_ipe`, pass
+`svg_engine=:native`, or put `:svg_native` in `outputs`.
+
+## Movies
+
+`movie(f, path)` draws a movie: every page of the canvas is a frame.
+`new_frame!` starts the next frame and keeps the world transformation and the
+layers, so frames need no re-fit; `new_page!` (re-fitted) also starts a frame.
+`new_frame!(fig; duration)` sets how long a frame is shown (default `1/fps`), and
+`caption!` attaches a caption shown under it in the player:
+
+```julia
+movie("output/orbit.html"; outputs=(:svg, :html), fps=10, width=300, height=300) do fig
+    fit!(fig, BBox(point(-1.0, -1.0), point(1.0, 1.0)); margin=10)
+    for k in 0:39
+        k > 0 && new_frame!(fig)
+        draw!(fig, Circle(point(0.0, 0.0), 1.0); stroke=:gray)
+        mark!(fig, point(cospi(k / 20), sinpi(k / 20)))
+        caption!(fig, "step $k")
+    end
+end
+```
+
+The frames are converted once by the native SVG writer, and objects shared by
+several frames are stored once. The `.svg` output is a single animated SVG
+(CSS keyframes, no script) that plays in browsers; the `.html` output is a
+self-contained player with play, pause, step, scrub, speed, loop and captions
+(keys: space, arrows, Home, End; `#frame=k` in the URL opens frame `k`). `:ipe`
+and `:pdf` in `outputs` also keep the frames as an Ipe document. `encode_movie`,
+`movie_svg`, and `movie_html` expose the steps, and `decode_movie` and
+`movie_frames` read the frames back. The [polar bisectory
+example](examples/polar_bisectory.md) animates three of its pages this way.
+
 ## Low-level page coordinates
 
 `open_ipe` exposes the page-coordinate drawing interface:

@@ -8,7 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- IpeDraw native SVG writer: `write_svg(canvas, base)` (same file names as `compile_svg`) and `svg_pages(canvas)` convert Ipe objects to SVG directly, without compiling a PDF. Paths (lines, Béziers, arcs, ellipses, B-splines), arrows, marks, tilings, dashes, opacities, groups with matrices and clipping, and the stylesheet (`parse_stylesheet`, `IpeStyleSheet`) are resolved by the writer; labels are typeset by Ipe (one `ipetoipe` run for all distinct labels, cached per session) and placed as shared glyphs. Pages are cropped to their objects, or per view through `VIEWBBOX`. `figure`/`open_ipe` select it with `svg_engine = :native` or `:svg_native` in `outputs`.
+- IpeDraw movie frames: `new_frame!(canvas; duration)` starts a frame that keeps the world transformation and layers, `caption!` sets a frame caption, and `pages(canvas)` returns the pages (`IpePage`).
+- IpeDraw movies: `movie(f, path; outputs, fps, loop, viewbox, title)` draws frames and writes an animated SVG (CSS keyframes, no script; objects shared across frames are stored once) and a self-contained HTML player (play/pause, step, scrub, speed, loop, captions, `#frame=k`). `encode_movie`, `movie_svg`, `movie_html`, `MovieData`, and `decode_movie`/`movie_frames` expose the steps.
 - `test/test_ipe_features.jl` (runs with `BCG_TEST_EXTERNAL_TOOLS=true`; needs Ipe, LaTeX, Poppler and `rsvg-convert`): every IpeDraw feature on its own page of one document, rendered three ways (`iperender` on the `.ipe`, `pdftocairo` on the PDF, `rsvg-convert` on the per-page SVG). Each rendering is compared with an independent Cairo drawing of the same feature made from the stylesheet values, and labels (including fractions, sums, roots, matrices, `\left...\right`, sizes, anchors, colors) with their boxes as measured by LaTeX. CI now installs `librsvg2-bin`.
+
+### Changed
+- `examples/polar_bisectory.jl`: the movie modes (`movie`, `movie_12`, `movie_cover`, `movie_all`) draw their frames with the figure's own IpeDraw page code and write `output/staircase*.svg` and `.html` through `movie`, instead of Cairo PNG frames assembled by `ffmpeg` into MP4. The example no longer uses Cairo.
 
 ### Fixed
 - IpeDraw: `ipe_group(...; opacity)` had no effect, since Ipe groups have no opacity attribute. The opacity is now applied to each path (`opacity` and `stroke-opacity`) and text object in the group that does not set its own; marks are unaffected. The golden `ipe_diagrams.ipe` is regenerated.
