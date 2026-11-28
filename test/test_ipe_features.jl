@@ -1136,10 +1136,20 @@ function chromium()
     return nothing
 end
 
+# Chromium puts its singleton socket under TMPDIR and aborts when that path is
+# longer than the Unix socket limit, as under the test runner's TMPDIR; give it
+# a short one.
+function chrome_env(cmd)
+    base = mkpath("/tmp/$(get(ENV, "USER", "bcg"))/BasicCompGeometry")  # tmp-exempt: short socket path for chromium
+    return addenv(cmd, "TMPDIR" => mktempdir(base))
+end
+
 function chrome_shot(exe, url, out, w, h; budget = 100)
     run(
         pipeline(
-            `$exe --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=$CHROME_SCALE --virtual-time-budget=$budget --screenshot=$out --window-size=$w,$h $url`;
+            chrome_env(
+                `$exe --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=$CHROME_SCALE --virtual-time-budget=$budget --screenshot=$out --window-size=$w,$h $url`,
+            );
             stdout = devnull,
             stderr = devnull,
         ),
@@ -1239,7 +1249,9 @@ function run_movie_tests()
         @test pass
         dom = read(
             pipeline(
-                `$exe --headless --disable-gpu --virtual-time-budget=100 --dump-dom $("file://$html_file#frame=$f")`;
+                chrome_env(
+                    `$exe --headless --disable-gpu --virtual-time-budget=100 --dump-dom $("file://$html_file#frame=$f")`,
+                );
                 stderr = devnull,
             ),
             String,
