@@ -528,7 +528,7 @@ end
         @test length(res.svg) == 3 && all(isfile, res.svg)
         @test res.svg[1] == joinpath(dir, "multi-1.svg")
         # Per-view cropping carries over: the first view of page 2 is the small box.
-        @test occursin(r"<svg[^>]*width=\"2\d(\.\d+)?pt\"", read(res.svg[2], String))
+        @test occursin(r"<svg[^>]*width=\"2\d(\.\d+)?(pt)?\"", read(res.svg[2], String))  # older Poppler omits "pt"
         one = figure(joinpath(dir, "one.svg"); keep_source = false) do fig
             draw_point!(fig, 10.0, 10.0)
         end
