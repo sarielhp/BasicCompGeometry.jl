@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `test/test_ipe_features.jl` (runs with `BCG_TEST_EXTERNAL_TOOLS=true`; needs Ipe, LaTeX, Poppler and `rsvg-convert`): every IpeDraw feature on its own page of one document, rendered three ways (`iperender` on the `.ipe`, `pdftocairo` on the PDF, `rsvg-convert` on the per-page SVG). Each rendering is compared with an independent Cairo drawing of the same feature made from the stylesheet values, and labels (including fractions, sums, roots, matrices, `\left...\right`, sizes, anchors, colors) with their boxes as measured by LaTeX. CI now installs `librsvg2-bin`.
+
 ### Fixed
+- IpeDraw: `ipe_group(...; opacity)` had no effect, since Ipe groups have no opacity attribute. The opacity is now applied to each path (`opacity` and `stroke-opacity`) and text object in the group that does not set its own; marks are unaffected. The golden `ipe_diagrams.ipe` is regenerated.
 - IpeDraw: `draw_arc!` and `draw_elliptic_arc!` (and so `draw!` on a `CircleArc` or `EllipticArc`) wrote a path without a start point (`... arc` instead of `x y m` + `... a`), which Ipe drops: the arcs, and any arrowheads on them, were invisible in Ipe, PDF and SVG output. The golden Ipe files are regenerated; in `examples/polar_bisectory.jl` the inverted bisector arcs of pages 4 and 5 now appear.
 
 ## [0.7.2] - 2026-11-28

@@ -98,7 +98,7 @@ jobs:
       - name: Install figure-generation tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes ffmpeg ipe poppler-utils qpdf texlive-latex-extra texlive-luatex ruby ruby-minitest ruby-rexml
+          sudo apt-get install --yes ffmpeg ipe poppler-utils librsvg2-bin qpdf texlive-latex-extra texlive-luatex ruby ruby-minitest ruby-rexml
       - name: Run tests with LaTeX and Ipe integration
         env:
           BCG_TEST_EXTERNAL_TOOLS: 'true'
