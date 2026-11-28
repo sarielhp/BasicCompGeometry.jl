@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+  body { margin: 0; padding: 16px; font: 14px/1.4 system-ui, sans-serif; color: #222; background: #fff; }
+  #stage svg { display: block; max-width: 100%; height: auto; background: #fff; border: 1px solid #ddd; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; max-width: 100%; }
+  .controls button { min-width: 2.4em; padding: 4px 8px; font: inherit; cursor: pointer; }
+  #scrub { flex: 1 1 160px; min-width: 120px; }
+  #counter { font-variant-numeric: tabular-nums; min-width: 6em; }
+  #caption { min-height: 1.4em; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="controls">
+  <button id="play" title="Play/pause (space)">&#9654;</button>
+  <button id="prev" title="Previous frame (left arrow)">&#9664;&#9646;</button>
+  <button id="next" title="Next frame (right arrow)">&#9646;&#9654;</button>
+  <input id="scrub" type="range" min="1" value="1" aria-label="Frame">
+  <span id="counter"></span>
+  <label>Speed <select id="speed">
+    <option value="0.25">0.25&times;</option><option value="0.5">0.5&times;</option>
+    <option value="1" selected>1&times;</option><option value="2">2&times;</option>
+    <option value="4">4&times;</option></select></label>
+  <label><input id="loop" type="checkbox"> Loop</label>
+</div>
+<div id="caption"></div>
+<script type="application/json" id="bcg-movie">{{MOVIE_JSON}}</script>
+<script>
+(function () {
+  "use strict";
+  var data = JSON.parse(document.getElementById("bcg-movie").textContent);
+  var NS = "http://www.w3.org/2000/svg";
+  var n = data.durations.length;
+  var vb = data.viewbox, w = vb[2] - vb[0], h = vb[3] - vb[1];
+
+  // The live SVG holds only the objects of the current frame, in paint order.
+  var svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", vb[0] + " " + (-vb[3]) + " " + w + " " + h);
+  svg.setAttribute("width", (w * 4 / 3).toFixed(1));
+  svg.setAttribute("height", (h * 4 / 3).toFixed(1));
+  svg.innerHTML = "<defs>" + data.defs.join("\n") + "</defs>" +
+    '<g transform="scale(1 -1)" fill="none" stroke-linecap="butt" ' +
+    'stroke-linejoin="round" stroke-miterlimit="10"></g>';
+  var root = svg.lastChild;
+  var stage = document.getElementById("stage");
+  stage.appendChild(svg);
+
+  var P = data.placements, m = P.length;
+  var nodes = new Array(m), live = new Uint8Array(m);
+  function visible(i, f) {
+    var c = P[i][1];
+    if (c === 0) return true;
+    var rs = data.classes[c - 1];
+    for (var k = 0; k < rs.length; k++) if (f >= rs[k][0] && f <= rs[k][1]) return true;
+    return false;
+  }
+  // Frame events: placements switched on at frame f, and off at frame f.
+  var on = [], off = [];
+  for (var f = 0; f <= n + 1; f++) { on.push([]); off.push([]); }
+  for (var i = 0; i < m; i++) {
+    var c = P[i][1];
+    if (c === 0) continue;
+    data.classes[c - 1].forEach(function (r) { on[r[0]].push(i); off[r[1] + 1].push(i); });
+  }
+  function node(i) {
+    if (!nodes[i]) {
+      var g = document.createElementNS(NS, "g");
+      g.innerHTML = data.objects[P[i][0] - 1];
+      nodes[i] = g;
+    }
+    return nodes[i];
+  }
+  function attach(i) {
+    if (live[i]) return;
+    var j = i + 1;
+    while (j < m && !live[j]) j++;
+    root.insertBefore(node(i), j < m ? nodes[j] : null);
+    live[i] = 1;
+  }
+  function detach(i) {
+    if (!live[i]) return;
+    root.removeChild(nodes[i]);
+    live[i] = 0;
+  }
+
+  var cur = 0;
+  function show(f) {
+    f = Math.max(1, Math.min(n, f));
+    if (f === cur + 1) {
+      off[f].forEach(detach);
+      on[f].forEach(attach);
+      for (var k = 0; k < m && f === 1; k++) if (P[k][1] === 0) attach(k);
+    } else if (f !== cur) {
+      for (var i = 0; i < m; i++) (visible(i, f) ? attach : detach)(i);
+    }
+    cur = f;
+    scrub.value = f;
+    counter.textContent = f + " / " + n;
+    caption.textContent = data.captions[f - 1] || "";
+    stage.setAttribute("data-frame", f);
+    stage.setAttribute("data-live", root.childNodes.length);
+  }
+
+  var scrub = document.getElementById("scrub"), counter = document.getElementById("counter");
+  var caption = document.getElementById("caption"), playBtn = document.getElementById("play");
+  var speed = document.getElementById("speed"), loop = document.getElementById("loop");
+  scrub.max = n;
+  loop.checked = !!data.loop;
+
+  var playing = false, last = 0, acc = 0;
+  function tick(t) {
+    if (!playing) return;
+    acc += (t - last) / 1000 * Number(speed.value);
+    last = t;
+    while (acc >= data.durations[cur - 1]) {
+      acc -= data.durations[cur - 1];
+      if (cur < n) show(cur + 1);
+      else if (loop.checked) show(1);
+      else { setPlaying(false); return; }
+    }
+    requestAnimationFrame(tick);
+  }
+  function setPlaying(p) {
+    playing = p;
+    playBtn.innerHTML = p ? "&#10074;&#10074;" : "&#9654;";
+    if (p) { last = performance.now(); acc = 0; requestAnimationFrame(tick); }
+  }
+  playBtn.onclick = function () { setPlaying(!playing); };
+  document.getElementById("prev").onclick = function () { setPlaying(false); show(cur - 1); };
+  document.getElementById("next").onclick = function () { setPlaying(false); show(cur + 1); };
+  scrub.oninput = function () { setPlaying(false); show(Number(scrub.value)); };
+  document.addEventListener("keydown", function (e) {
+    if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" && e.target.type !== "range") return;
+    if (e.key === " ") { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === "ArrowRight") { setPlaying(false); show(cur + 1); }
+    else if (e.key === "ArrowLeft") { setPlaying(false); show(cur - 1); }
+    else if (e.key === "Home") { setPlaying(false); show(1); }
+    else if (e.key === "End") { setPlaying(false); show(n); }
+  });
+
+  // "#frame=k" opens paused at frame k; otherwise the movie starts playing.
+  var hash = /frame=(\d+)/.exec(location.hash);
+  show(1);
+  if (hash) show(Number(hash[1])); else if (n > 1) setPlaying(true);
+  window.bcgPlayer = { show: show, frame: function () { return cur; }, frames: n,
+                       liveCount: function () { return root.childNodes.length; } };
+})();
+</script>
+</body>
+</html>

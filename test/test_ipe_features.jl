@@ -1121,11 +1121,142 @@ function run_tests()
     end
 end
 
+# ---------------------------------------------------------------------------
+# Movies in a browser: the animated SVG at mid-frame times and the HTML player at
+# each frame, against a static SVG of the same frame (all rendered by chromium).
+# ---------------------------------------------------------------------------
+
+const CHROME_SCALE = 2
+
+function chromium()
+    for name in ("chromium", "chromium-browser", "google-chrome")
+        exe = Sys.which(name)
+        exe === nothing || return exe
+    end
+    return nothing
+end
+
+function chrome_shot(exe, url, out, w, h; budget = 100)
+    run(
+        pipeline(
+            `$exe --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=$CHROME_SCALE --virtual-time-budget=$budget --screenshot=$out --window-size=$w,$h $url`;
+            stdout = devnull,
+            stderr = devnull,
+        ),
+    )
+    return read_rgb(out)
+end
+
+# A static SVG of frame f of an encoded movie (same view box, defs, and objects).
+function frame_svg(md, f)
+    x0, y0, x1, y1 = md.viewbox
+    io = IOBuffer()
+    print(
+        io,
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" ",
+    )
+    print(
+        io,
+        "width=\"$(x1 - x0)pt\" height=\"$(y1 - y0)pt\" viewBox=\"$x0 $(-y1) $(x1 - x0) $(y1 - y0)\">",
+    )
+    print(io, "<defs>", join(md.defs, '\n'), "</defs>", IpeDraw._SVG_ROOT_G)
+    print(io, join(movie_frames(md)[f]), "</g></svg>")
+    return String(take!(io))
+end
+
+function movie_canvas()
+    c = IpeCanvas(width = W, height = H)
+    for k in 1:4
+        k > 1 && new_frame!(c; duration = 1.0)
+        draw!(c, BBox(P(0, 0), P(W, H)); stroke = :white, pen = ipe_pen(0.02))
+        draw_point!(
+            c,
+            P(30 + 30k, 70);
+            shape = :fdisk,
+            size = Symbol("12"),
+            stroke = :red,
+            fill = :yellow,
+        )
+        draw_segment!(
+            c,
+            P(20, 20),
+            P(20 + 35k, 20 + 20k);
+            arrow = :normal,
+            pen = :fat,
+            stroke = :blue,
+        )
+        isodd(k) && draw!(c, Circle(P(150, 40), 15.0); fill = :lightblue, stroke = :navy)
+        draw_label!(c, P(100, 120), "\\frac{$k}{n}"; stroke = :darkgreen, size = :large)
+        caption!(c, "frame $k")
+    end
+    return c
+end
+
+function run_movie_tests()
+    exe = chromium()
+    exe === nothing && return @info "Skipping browser movie tests (no chromium)"
+    dir = mktempdir()
+    md = encode_movie(movie_canvas(); fps = 1)
+    @test length(md.durations) == 4
+    svg_file, html_file = joinpath(dir, "m.svg"), joinpath(dir, "m.html")
+    write(svg_file, movie_svg(md))
+    write(html_file, movie_html(md))
+    @test decode_movie(svg_file) == movie_frames(md) == decode_movie(html_file)
+    x0, y0, x1, y1 = md.viewbox
+    wpx, hpx = ceil(Int, (x1 - x0) * 4 / 3), ceil(Int, (y1 - y0) * 4 / 3)
+    @testset "movie frame $f in chromium" for f in 1:4
+        static = joinpath(dir, "frame-$f.svg")
+        write(static, frame_svg(md, f))
+        ref = chrome_shot(exe, "file://$static", joinpath(dir, "ref-$f.png"), wpx, hpx)
+        # The animated SVG half-way through frame f (frames last 1 s).
+        anim = chrome_shot(
+            exe,
+            "file://$svg_file",
+            joinpath(dir, "anim-$f.png"),
+            wpx,
+            hpx;
+            budget = round(Int, 1000 * (f - 0.5)),
+        )
+        m = compare(anim, ref)
+        pass = similar_enough(m)
+        pass || @info "animated SVG frame mismatch" f m.stray_a m.stray_b m.ratio
+        @test pass
+        # The player paused at frame f: its SVG sits 17 CSS px from the page corner.
+        page = chrome_shot(
+            exe,
+            "file://$html_file#frame=$f",
+            joinpath(dir, "html-$f.png"),
+            wpx + 60,
+            hpx + 140,
+        )
+        o, s = 17 * CHROME_SCALE, CHROME_SCALE
+        cw, ch =
+            (floor(Int, (x1 - x0) * 4 / 3) - 1) * s, (floor(Int, (y1 - y0) * 4 / 3) - 1) * s
+        crop_px = map(c -> c[(o+1):(o+cw), (o+1):(o+ch)], page)
+        m = compare(crop_px, ref)
+        pass = similar_enough(m)
+        pass || @info "player frame mismatch" f m.stray_a m.stray_b m.ratio
+        @test pass
+        dom = read(
+            pipeline(
+                `$exe --headless --disable-gpu --virtual-time-budget=100 --dump-dom $("file://$html_file#frame=$f")`;
+                stderr = devnull,
+            ),
+            String,
+        )
+        st = match(r"id=\"stage\" data-frame=\"(\d+)\" data-live=\"(\d+)\"", dom)
+        @test st !== nothing && parse(Int, st[1]) == f
+        @test st !== nothing && parse(Int, st[2]) == length(movie_frames(md)[f])
+        @test occursin("frame $f", dom)
+    end
+end
+
 end # module IpeFeatureTest
 
 if get(ENV, "BCG_TEST_EXTERNAL_TOOLS", "false") == "true"
     @testset "IpeDraw features: Ipe, PDF and SVG vs Cairo reference" begin
         IpeFeatureTest.run_tests()
+        IpeFeatureTest.run_movie_tests()
     end
 else
     @info "Skipping IpeDraw feature rendering tests (set BCG_TEST_EXTERNAL_TOOLS=true)"

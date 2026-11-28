@@ -124,6 +124,7 @@ _current_page(canvas::IpeCanvas) = IpePage(
     canvas.elements,
     canvas.viewport,
     canvas.duration,
+    canvas.caption,
 )
 
 """
@@ -144,6 +145,7 @@ function new_page!(canvas::IpeCanvas; layer::Union{AbstractString,Nothing} = not
     canvas.elements = String[]
     canvas.viewport = nothing
     canvas.duration = nothing
+    canvas.caption = ""
     return canvas
 end
 
@@ -165,8 +167,17 @@ function new_frame!(canvas::IpeCanvas; duration::Union{Real,Nothing} = nothing)
     canvas.layers = copy(canvas.layers)
     canvas.elements = String[]
     canvas.duration = duration === nothing ? nothing : Float64(duration)
+    canvas.caption = ""
     return canvas
 end
+
+"""
+    caption!(canvas, text)
+
+Set the caption of the current page or movie frame. The HTML movie player shows it
+under the figure; other outputs ignore it.
+"""
+caption!(canvas::IpeCanvas, text::AbstractString) = (canvas.caption = String(text); canvas)
 
 """
     page_count(canvas)

@@ -106,3 +106,72 @@ end
     draw_segment!(bad, Point(0.0, 0.0), Point(1.0, 1.0); stroke = :nosuchcolor)
     @test_throws ArgumentError svg_pages(bad)
 end
+
+@testset "movie placements keep every frame's paint order" begin
+    assign = IpeDraw._assign_placements
+    rng_state = UInt64(12345)
+    rnd(n) = (
+        rng_state = rng_state * 6364136223846793005 + 1442695040888963407;
+        Int(rng_state >> 33) % n + 1
+    )
+    for trial in 1:200
+        nframes = rnd(8)
+        frames = Vector{Int}[]
+        cur = [rnd(6) for _ in 1:rnd(6)]
+        for f in 1:nframes
+            # Mutate: delete, insert, swap (reorder), or duplicate objects.
+            for _ in 1:rnd(3)
+                op = rnd(4)
+                if op == 1 && !isempty(cur)
+                    deleteat!(cur, rnd(length(cur)))
+                elseif op == 2
+                    insert!(cur, rnd(length(cur) + 1), rnd(6))
+                elseif op == 3 && length(cur) >= 2
+                    i, j = rnd(length(cur)), rnd(length(cur))
+                    cur[i], cur[j] = cur[j], cur[i]
+                elseif !isempty(cur)
+                    push!(cur, cur[rnd(length(cur))])
+                end
+            end
+            push!(frames, copy(cur))
+        end
+        objs, ranges = assign(frames)
+        decoded =
+            [[o for (o, r) in zip(objs, ranges) if any(x -> f in x, r)] for f in 1:nframes]
+        @test decoded == frames
+    end
+end
+
+@testset "movie encoding round trip (no labels)" begin
+    c = IpeCanvas(width = 100.0, height = 100.0)
+    fit!(c, BBox(Point(-1.0, -1.0), Point(1.0, 1.0)); margin = 0)
+    for k in 0:5
+        k > 0 && new_frame!(c; duration = k == 3 ? 0.5 : nothing)
+        draw!(c, Circle(Point(0.0, 0.0), 1.0); stroke = :gray)        # in every frame
+        draw_point!(c, Point(cos(k), sin(k)); shape = :fdisk, fill = :yellow)
+        isodd(k) && draw_segment!(c, Point(0.0, 0.0), Point(1.0, 0.0); arrow = :normal)
+        caption!(c, "frame $k")
+    end
+    md = encode_movie(c; fps = 10)
+    @test md.durations == [0.1, 0.1, 0.1, 0.5, 0.1, 0.1]
+    @test md.captions == ["frame $k" for k in 0:5]
+    frames = movie_frames(md)
+    @test length(frames) == 6
+    @test all(f -> length(f) == (isodd(findfirst(==(f), frames) - 1) ? 3 : 2), frames)
+    @test count(p -> p[2] == 0, md.placements) == 1                # the circle
+    # The odd-frame segment is one object, placed several times.
+    @test length(md.objects) == 1 + 6 + 1
+    svg = movie_svg(md)
+    @test decode_movie(svg) == frames
+    @test decode_movie(movie_html(md; title = "t")) == frames
+    @test occursin("@keyframes a1{", svg) && occursin("step-end infinite", svg)
+    @test occursin("<use xlink:href=\"#o", svg)                     # reused object
+    @test !occursin("{{", movie_html(md))                           # template filled
+    once = encode_movie(c; loop = false, viewbox = :paper)
+    @test once.viewbox == (0.0, 0.0, 100.0, 100.0)
+    @test occursin("step-end 1 forwards", movie_svg(once))
+    j = IpeDraw._parse_json(sprint(IpeDraw._json, (a = [1, 2.5, "x\"<y"], b = true)))
+    @test j == Dict("a" => Any[1, 2.5, "x\"<y"], "b" => true)
+    @test_throws ArgumentError movie("x.mp4") do c
+    end
+end

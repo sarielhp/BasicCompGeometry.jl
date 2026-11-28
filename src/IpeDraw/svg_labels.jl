@@ -37,9 +37,11 @@ function _typeset_with_ipe(canvas::IpeCanvas, keys::Vector{String})
     try
         ipe, pdf = joinpath(dir, "labels.ipe"), joinpath(dir, "labels.pdf")
         save_ipe(aux, ipe)
-        ok =
-            success(pipeline(`ipetoipe -pdf $ipe $pdf`; stdout = devnull, stderr = devnull))
-        ok || throw(ErrorException("Ipe could not typeset the labels (LaTeX error?)"))
+        log = IOBuffer()
+        ok = success(pipeline(`ipetoipe -pdf $ipe $pdf`; stdout = log, stderr = log))
+        ok || throw(
+            ErrorException("Ipe could not typeset the labels:\n" * String(take!(log))),
+        )
         return map(eachindex(keys)) do i
             out = joinpath(dir, "label-$i.svg")
             run(`pdftocairo -svg -f $i -l $i $pdf $out`)

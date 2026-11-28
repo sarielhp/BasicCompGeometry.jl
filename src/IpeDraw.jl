@@ -19,11 +19,12 @@ export draw_bezier!, draw_spline!, draw_bspline!, draw_polygon_with_holes!, ipe_
 export draw_bar!, draw_span!, draw_dimension!, draw_arrow!, draw_curved_arrow!
 export draw_label!, set_layer!, add_layer!, add_view!, setup_transform!
 export save_ipe, compile_pdf, compile_svg, save_figure_tex, export_figure
-export new_page!,
-    new_frame!, page_count, pages, IpePage, draw_curve_polygon!, ipe_rgb, ipe_pen
+export new_page!, new_frame!, caption!, page_count, pages, IpePage
+export draw_curve_polygon!, ipe_rgb, ipe_pen
 export draw!, mark!, label!, layer, with_style, fit!, page_space, inset, clip_to
 export legend!, scale_bar!
 export svg_pages, write_svg, parse_stylesheet, IpeStyleSheet
+export movie, MovieData, encode_movie, movie_svg, movie_html, decode_movie, movie_frames
 
 const DEFAULT_STYLE_FILE = normpath(joinpath(@__DIR__, "..", "assets", "default.ipe"))
 
@@ -119,7 +120,7 @@ end
 One finished page (or movie frame) of an [`IpeCanvas`](@ref): its layers, views, and
 serialized elements (Ipe XML strings in page coordinates), the viewport it was drawn
 with, and, for a movie frame, its duration in seconds (`nothing`: one frame at the
-frame rate of the movie).
+frame rate of the movie) and its caption (shown by the HTML movie player).
 """
 struct IpePage
     layers::Vector{String}
@@ -128,6 +129,7 @@ struct IpePage
     elements::Vector{String}
     viewport::Union{Nothing,Viewport}
     duration::Union{Nothing,Float64}
+    caption::String
 end
 
 """
@@ -153,6 +155,7 @@ mutable struct IpeCanvas
     default_layer::String
     finished_pages::Vector{IpePage}
     duration::Union{Nothing,Float64}
+    caption::String
 
     function IpeCanvas(;
         width::Real = 576.0,
@@ -180,6 +183,7 @@ mutable struct IpeCanvas
             layer,
             IpePage[],
             nothing,
+            "",
         )
     end
 end
@@ -397,6 +401,7 @@ include("IpeDraw/diagrams.jl")
 include("IpeDraw/output.jl")
 include("IpeDraw/svg.jl")
 include("IpeDraw/svg_labels.jl")
+include("IpeDraw/movie.jl")
 
 BasicCompGeometry.width(c::IpeCanvas) = c.width
 BasicCompGeometry.height(c::IpeCanvas) = c.height
