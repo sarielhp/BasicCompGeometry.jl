@@ -9,7 +9,8 @@ Computational-geometry primitives, spatial data structures, algorithms, and
 vector figures for Julia. The package provides points, segments, and bounding
 boxes in arbitrary dimensions; matrix-backed point sequences; convex hulls,
 diameter algorithms, discrete (lattice) hulls, polygon triangulation, bounding box trees, WSPD,
-and metric space algorithms.
+and metric space algorithms. A built-in Ipe backend (`IpeDraw`) draws these
+objects directly as editable Ipe 7 figures and cropped vector PDFs with LaTeX labels.
 The core keeps a small dependency set, with optional Cairo and LaTeX extensions.
 
 ## Installation
@@ -43,12 +44,38 @@ algorithms use floating-point decisions. `ExactKernel()` supports exact predicat
 in selected operations, including the 2D hull; it does not make every algorithm
 or construction exact. See the [numerical scope](docs/src/kernels.md).
 
+## Ipe figures
+
+`IpeDraw` is part of the core package and needs no extra Julia dependencies. It
+writes Ipe 7 XML directly from geometric objects, fits world coordinates to the
+page, and keeps label offsets and marks in page units:
+
+```julia
+using BasicCompGeometry, BasicCompGeometry.IpeDraw
+
+pts = PntSeq([point(cos(t), sin(2t)) for t in 0.3:0.7:6.0])
+figure("output/hull.pdf"; fit=pts, margin=12) do fig
+    draw!(fig, convex_hull(pts); stroke=:blue, fill=:lightblue, fill_opacity=0.3)
+    mark!(fig, pts)
+    label!(fig, pts[1], raw"p_1"; offset=(6, 4), anchor=:southwest)
+end
+```
+
+A `.pdf` target also keeps `output/hull.ipe` for editing in Ipe. It needs Ipe's
+`ipetoipe` and LaTeX on `PATH`, whereas a `.ipe` target needs neither.
+`open_ipe` adds a LaTeX `\begin{figure}` fragment and page-coordinate drawing.
+`new_page!` starts another page, and `svg=true` adds one SVG per PDF page, so a
+multi-page figure gets editable Ipe, PDF, and SVG versions from one program.
+Styles, themes, layers, multi-view pages (slides) with per-view cropping,
+insets, clipping, legends, scale bars, arrows, and dimension markers are covered
+in the [vector figures guide](docs/src/figures.md).
+
 ## Documentation and examples
 
 - [Documentation](https://sarielhp.github.io/BasicCompGeometry.jl/dev): guides and API reference.
 - [Imports and Extras](docs/src/imports.md): the v0.5.0 split into 130 default exports and 91 opt-in public helpers.
 - [Migration notes](CHANGELOG.md#050---unreleased): the complete list of moved exports.
-- [Example catalog](examples/README.md): ready-to-run geometry and figure programs.
+- [Example catalog](examples/README.md): ready-to-run geometry and figure programs; the documentation has [a page per example](docs/src/examples/index.md).
 - [Vector figures](docs/src/figures.md): editable Ipe source and cropped vector PDFs.
 - [Cairo and LaTeX](docs/src/cairo.md): optional drawing extensions and math labels.
 - [About](docs/src/about.md): origins, AI contributions, code ownership, and maintenance.

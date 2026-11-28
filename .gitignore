@@ -19,3 +19,4 @@ reviews/logs/
 .review-cycle/
 test/jet/Manifest.toml
 .claude/worktrees/
+docs/src/figs/

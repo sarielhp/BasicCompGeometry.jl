@@ -21,10 +21,34 @@ Instructions, architecture guide, and workflow conventions for AI agents and dev
   - Longest Convex Subset ([`src/LongestConvexSubset.jl`](src/LongestConvexSubset.jl))
   - Curve simplification hierarchies and palettes ([`src/PntSeqHierarchy.jl`](src/PntSeqHierarchy.jl))
   - Output-sensitive discrete (lattice) convex hulls of convex bodies ([`src/DiscreteHull.jl`](src/DiscreteHull.jl))
+- **Figures**: built-in Ipe 7 backend [`IpeDraw`](src/IpeDraw.jl) (core, no extra dependencies) that draws geometric objects directly as editable `.ipe` files and cropped vector PDFs; see Section 2. Optional Cairo drawing lives in package extensions (Section 3).
 
 ---
 
-## 2. Package Extensions
+## 2. Ipe Figures (`IpeDraw`, core)
+
+[`src/IpeDraw.jl`](src/IpeDraw.jl) and [`src/IpeDraw/`](src/IpeDraw/) (`primitives.jl`, `interface.jl`, `diagrams.jl`, `output.jl`) form a core submodule, not an extension: it writes Ipe 7 XML directly, with no Julia dependencies beyond the core. Load it with `using BasicCompGeometry.IpeDraw`. **Prefer it for paper figures**: the `.ipe` output stays editable in Ipe, and labels are real LaTeX.
+
+```julia
+using BasicCompGeometry, BasicCompGeometry.IpeDraw
+
+figure("output/hull.pdf"; fit=pts, margin=12) do fig      # .pdf => also keeps output/hull.ipe
+    draw!(fig, convex_hull(pts); stroke=:blue, fill=:lightblue, fill_opacity=0.3)
+    mark!(fig, pts)
+    label!(fig, pts[1], raw"p_1"; offset=(6, 4), anchor=:southwest)
+end
+```
+
+- **Entry points**: `figure(f, path; fit, margin, keep_source=true, preview=false)` takes a `.ipe` target (no external tools) or a `.pdf` target (runs Ipe's `ipetoipe` plus LaTeX and keeps the `.ipe`). `open_ipe(f, base; caption, label, outputs=(:ipe,:pdf,:tex))` also writes a `_fig.tex` `\begin{figure}` fragment. `edit_ipe(file)` opens the Ipe GUI. Multi-page documents: `new_page!(canvas)` starts the next page (re-`fit!` it); `figure(path; svg=true)` (or a `.svg` target, or `:svg` in `outputs`) also writes one SVG per PDF page via `compile_svg` (`pdftocairo` on the compiled PDF). The `.ipe`, `.pdf`, and `.svg` versions thus come from one drawing program; see [`examples/polar_bisectory.jl`](examples/polar_bisectory.jl).
+- **High-level drawing** (world coordinates, fitted to the page by `fit`/`fit!`): `draw!` dispatches on `Point`, `Segment`, `BBox`, polygons/`PntSeq`, circles, arcs, ellipses, and curves; `mark!` and `label!` take offsets in page units. Reuse options with `Style`, `Theme`, `publication_theme()`, and `with_style`.
+- **Low-level drawing**: `draw_point!`, `draw_segment!`, `draw_box!`, `draw_polygon!`, `draw_circle!`, `draw_arc!`, `draw_ellipse!`, `draw_elliptic_arc!`, `draw_bezier!`, `draw_spline!`, `draw_bspline!`, `draw_polygon_with_holes!`, `draw_curve_polygon!` (also `draw!` on a `CurvePolygon2D`: fillable, exact arcs), `ipe_group`, `draw_label!`. Absolute colors and widths: `ipe_rgb(r, g, b)`, `ipe_pen(w)`; filled marks: `shape = :fdisk`/`:fsquare`.
+- **Annotations**: `draw_arrow!`, `draw_curved_arrow!`, `draw_dimension!`, `draw_span!`, `draw_bar!`, `legend!`, `scale_bar!`.
+- **Composition**: `layer(f, canvas, name)`, `add_layer!`/`set_layer!`, `add_view!(canvas, layers; autocrop=true)` (multi-view pages become multi-page PDFs, i.e. slides, and `autocrop` crops each view separately through the `VIEWBBOX` layer), `page_space`, `inset(f, canvas, PageBox(...); fit)`, `clip_to`, `add_preamble!` (LaTeX preamble).
+- **Docs and examples**: guide [`docs/src/figures.md`](docs/src/figures.md); references [`docs/src/reference/ipe.md`](docs/src/reference/ipe.md) and [`docs/src/reference/ipe-drawing.md`](docs/src/reference/ipe-drawing.md); per-example pages in [`docs/src/examples/`](docs/src/examples/) (frames in [`docs/figs/`](docs/figs/)); examples [`examples/polar_bisectory.jl`](examples/polar_bisectory.jl) (13-page Ipe/PDF/SVG), [`examples/convex_hull_figure.jl`](examples/convex_hull_figure.jl), [`examples/ipe_conceptual_figure.jl`](examples/ipe_conceptual_figure.jl), [`examples/ipe_view_autocrop.jl`](examples/ipe_view_autocrop.jl). Ipe output is golden-tested byte for byte ([`test/test_golden.jl`](test/test_golden.jl)).
+
+---
+
+## 3. Package Extensions
 
 The library uses Julia's package extension mechanism (`[weakdeps]` and `[extensions]`) to keep the core dependency footprint lightweight while providing rich visualization and documentation capabilities.
 
@@ -47,7 +71,7 @@ Defined in [`ext/LaTeXCairoExt.jl`](ext/LaTeXCairoExt.jl). Provides first-class 
 
 ---
 
-## 3. Adding LaTeX Annotations to Cairo Images
+## 4. Adding LaTeX Annotations to Cairo Images
 
 The `LaTeXCairoExt` extension makes it seamless to annotate geometric figures with publication-quality math formulas and labels:
 
@@ -100,7 +124,7 @@ pdf_merge("final_output.pdf",
 
 ---
 
-## 4. Development & Testing Guidelines
+## 5. Development & Testing Guidelines
 
 - **Test Re-run Policy**: Tests only need to be rerun when changes are made to the core library (`src/`) or test suite (`test/`). When only examples (`examples/`) are updated or added, do not rerun the full test suite.
 - **Running Test Suite**: `tools/test` (runs `Pkg.test()`, which loads the test-only dependencies such as Aqua; `julia --project=. test/runtests.jl` fails without them). A single test file: `julia --project=. -e 'using Test, BasicCompGeometry; include("test/test_bezier.jl")'`.
@@ -118,7 +142,7 @@ pdf_merge("final_output.pdf",
 
 ---
 
-## 5. Coding Conventions
+## 6. Coding Conventions
 
 - **2D Point Coordinate Access**: For points in two dimensions, use `.x` and `.y` (e.g., `p.x`, `p.y`) to access coordinates instead of indexing (`p[1]`, `p[2]`), unless it complicates the code (e.g., in generic dimension-agnostic algorithms).
 - **Line Widths & Radii across Vector (PDF) vs. Raster (PNG / GIF)**:
@@ -128,7 +152,7 @@ pdf_merge("final_output.pdf",
 
 ---
 
-## 6. Temporary Files
+## 7. Temporary Files
 
 Temporary files (test outputs, intermediate data, scratch plots, etc.) should be created under `output/tmp/`. The project root must stay clean — do not write files directly into `/` or any top-level directory besides `output/` and its subdirectories.
 
@@ -137,7 +161,7 @@ Temporary files (test outputs, intermediate data, scratch plots, etc.) should be
 
 ---
 
-## 7. Git Workflow
+## 8. Git Workflow
 
 - **Auto-track new files**: After creating any new source file (example, script, extension, test, etc.), immediately stage and commit it. Do not leave new files untracked.
 - **Output directory**: The `output/` directory is gitignored. All examples must write their output (PDFs, PNGs, SVGs, etc.) to `output/` or a subdirectory thereof.
@@ -151,7 +175,7 @@ Temporary files (test outputs, intermediate data, scratch plots, etc.) should be
 
 ---
 
-## 8. Keyword Triggers
+## 9. Keyword Triggers
 
 - **"release"** / **"bump"**: Releases are frequent and do not register the package. Run `tools/release [--minor|--major]` from a clean `main` that matches GitHub: it runs the full gate (`tools/gate --full`), bumps the version (patch by default, via `tools/bump`), commits, and pushes through `tools/push`. It does not register. Use `--dry-run` to preview the next version.
 - **"publish"**: Registration is rare. Run `tools/publish` only after major changes or important breaking changes, and only when explicitly asked; ordinary releases (`tools/release`) are not registered. When asked, run `tools/publish [release notes]` after a release: it waits for release CI on the pushed HEAD, then requests JuliaRegistrator registration (notes default to "See CHANGELOG.md."). TagBot creates the tag and GitHub release after registration merges. JuliaRegistrator must be enabled for this repository. Use `--dry-run` to preview.

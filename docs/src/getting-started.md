@@ -47,3 +47,24 @@ own arithmetic; see [Kernels and numerical scope](kernels.md).
 
 Use [Geometry and point sequences](geometry.md) for storage and curve operations,
 or [Algorithms and spatial structures](algorithms.md) for spatial searches.
+
+## A first figure
+
+The built-in `IpeDraw` module draws the same objects as an editable Ipe figure.
+It needs no extra Julia packages:
+
+```julia
+using BasicCompGeometry
+using BasicCompGeometry.IpeDraw
+
+figure("output/first.pdf"; fit=points, margin=12) do fig
+    draw!(fig, hull; stroke=:blue, fill=:lightblue, fill_opacity=0.3)
+    mark!(fig, points)
+    label!(fig, q, raw"q"; offset=(6, 4), anchor=:southwest)
+end
+```
+
+The call writes `output/first.ipe`, then uses Ipe's `ipetoipe` to make a
+cropped `output/first.pdf`. To write only the `.ipe` file, without Ipe or LaTeX,
+target `output/first.ipe` instead. [Vector figures](figures.md) covers styles,
+layers, slide views, insets, and LaTeX figure fragments.

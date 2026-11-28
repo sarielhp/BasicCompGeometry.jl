@@ -10,7 +10,9 @@ using QuickEnv
 #
 # Compute convex hull, polar duality, bisector inversion arcs, curve polygon representation,
 # tangent line intersection functions, periodic angle plots, and staircase ray shooting.
-# Outputs multi-page PDFs (bisectory_random.pdf, bisectory_square.pdf, bisectory_20.pdf) with 10 pages:
+# Writes one 13-page IpeDraw document per point set (bisectory_random, and with --all
+# bisectory_square and bisectory_20) as an editable .ipe file, a PDF compiled from it, and
+# one SVG per page (<name>-1.svg ... <name>-13.svg), all from the same drawing code:
 #   Page 1: random point set and origin
 #   Page 2: convex hull polygon, points, and origin
 #   Page 3: convex hull polygon, origin, polar points, dual polygon, vertex polar lines, unit circle
@@ -21,8 +23,12 @@ using QuickEnv
 #   Page 8: plots of before_tangent_to_polygon (u) and after_tangent_to_polygon (v) over alpha in [0, 2pi]
 #   Page 9: periodic curve plot with vertical gray interval segments between u and v curves
 #   Page 10: staircase algorithm S(x_1) with horizontal ray-shooting and self-intersection termination
+#   Page 11: tangent lines to Q at the staircase walls
+#   Page 12: the polygon formed by those tangent lines
+#   Page 13: polar points of those lines with disks through the origin
 #
-# Generates 200 PNG frame images (output/frames/%06d.png) and an MP4 video (output/staircase.mp4).
+# The movie modes draw pages 10, 12, and 13 with Cairo as PNG frames and an MP4 video:
+# 200 PNG frame images (output/frames/%06d.png) and output/staircase*.mp4.
 #
 
 using BasicCompGeometry
@@ -34,6 +40,7 @@ import BasicCompGeometry:
     cairo_draw_points,
     cairo_draw_polygon,
     cairo_draw_setup
+using BasicCompGeometry.IpeDraw
 using LinearAlgebra
 using Cairo
 using Printf
@@ -298,12 +305,12 @@ function draw_origin(cr, s::Real, sz::Real = 20)
 end
 
 """
-    draw_plane_line(cr, pl::Union{Plane{2,Float64}, Line{2,Float64}}, bb::BBox{2,Float64})
+    clip_plane_line(shape, bb)
 
-Clip a 2D plane or line to bounding box `bb` and draw the line segment across `bb`.
+Endpoints of the part of a 2D plane or line inside bounding box `bb` (an empty
+vector if they miss it).
 """
-function draw_plane_line(
-    cr,
+function clip_plane_line(
     shape::Union{Plane{2,Float64},Line{2,Float64}},
     bb::BBox{2,Float64},
 )
@@ -326,8 +333,21 @@ function draw_plane_line(
         x2 = (d - ny * ymax) / nx
         xmin - 1e-9 <= x2 <= xmax + 1e-9 && push!(pts, point(clamp(x2, xmin, xmax), ymax))
     end
+    return length(pts) >= 2 ? pts[1:2] : Point{2,Float64}[]
+end
 
-    if length(pts) >= 2
+"""
+    draw_plane_line(cr, pl::Union{Plane{2,Float64}, Line{2,Float64}}, bb::BBox{2,Float64})
+
+Clip a 2D plane or line to bounding box `bb` and draw the line segment across `bb`.
+"""
+function draw_plane_line(
+    cr,
+    shape::Union{Plane{2,Float64},Line{2,Float64}},
+    bb::BBox{2,Float64},
+)
+    pts = clip_plane_line(shape, bb)
+    if !isempty(pts)
         Cairo.new_path(cr)
         Cairo.move_to(cr, pts[1][1], pts[1][2])
         Cairo.line_to(cr, pts[2][1], pts[2][2])
@@ -335,1034 +355,548 @@ function draw_plane_line(
     end
 end
 
-function generate_bisectory_pdf(filename::String, ps::PntSeq{2,Float64})
-    # Compute convex hull
+# -----------------------------------------------------------------------------
+# The multi-page figure: one IpeDraw program writes the editable .ipe file; the
+# PDF is compiled from it and the SVGs are converted from that PDF, so all three
+# versions come from the same drawing code.
+# -----------------------------------------------------------------------------
+
+"""
+    bisectory_geometry(ps)
+
+Hull, polar duality, inverted bisector arcs, the curve polygon `CP`, and the page
+bounding boxes for the point set `ps`.
+"""
+function bisectory_geometry(ps::PntSeq{2,Float64})
     hull = convex_hull(ps)
-
-    # Compute supporting lines of the convex hull and their polar points
-    slines = supporting_lines(hull)
-    polar_pts = PntSeq([polar(l) for l in slines])
+    n_hull = length(hull)
+    polar_pts = PntSeq([polar(l) for l in supporting_lines(hull)])
     dual_hull = convex_hull(polar_pts)
-
-    # Compute polar lines corresponding to vertices of the convex polygon
     polar_lines = [polar(p) for p in hull]
 
-    # Compute inverted circular arcs for bisector segments (halved hull edge segments)
-    n_hull = length(hull)
+    # Inversions of the halved hull edges (arcs) and of their supporting lines (circles)
+    half_edge(i) = (hull[i] / 2.0, hull[mod1(i + 1, n_hull)] / 2.0)
     inv_bisector_arcs = Union{CircleArc2F,Segment2F}[]
-    for i in 1:n_hull
-        p1 = hull[i] / 2.0
-        p2 = hull[mod1(i + 1, n_hull)] / 2.0
-        seg_half = Segment(p1, p2)
-        push!(inv_bisector_arcs, invert(seg_half))
-    end
-
-    # Compute supporting line inversions (full circles) for Page 5 background
     inv_circles = Union{Circle2F,Line{2,Float64}}[]
     for i in 1:n_hull
-        p1 = hull[i] / 2.0
-        p2 = hull[mod1(i + 1, n_hull)] / 2.0
-        l_half = Line(p1, p2 - p1)
-        push!(inv_circles, invert(l_half))
+        p1, p2 = half_edge(i)
+        push!(inv_bisector_arcs, invert(Segment(p1, p2)))
+        push!(inv_circles, invert(Line(p1, p2 - p1)))
     end
 
-    # Compute bounding boxes for page setup
     bb12 = BBox(ps) + 0.2
     bound!(bb12, point(0.0, 0.0))
 
-    # Page 3 bounding box covers original points, hull, polar points, dual hull, unit circle, and origin
     bb3 = BBox(ps) + 0.2
     bound!(bb3, polar_pts)
     bound!(bb3, point(0.0, 0.0))
     bound!(bb3, BBox(point(-1.0, -1.0), point(1.0, 1.0)))
+    bb4 = deepcopy(bb3)
+    bb5 = deepcopy(bb3)
     bb3 = bb3 + 0.2
-
-    # Page 4 bounding box includes everything from Page 3 plus bisector arcs
-    bb4 = BBox(ps) + 0.2
-    bound!(bb4, polar_pts)
-    bound!(bb4, point(0.0, 0.0))
-    bound!(bb4, BBox(point(-1.0, -1.0), point(1.0, 1.0)))
-    for arc_obj in inv_bisector_arcs
-        if arc_obj isa CircleArc2F
-            p1 =
-                arc_obj.center +
-                arc_obj.radius * point(cos(arc_obj.theta1), sin(arc_obj.theta1))
-            p2 =
-                arc_obj.center +
-                arc_obj.radius * point(cos(arc_obj.theta2), sin(arc_obj.theta2))
-            bound!(bb4, p1)
-            bound!(bb4, p2)
-            bound!(bb4, arc_obj.center)
-        elseif arc_obj isa Segment2F
-            bound!(bb4, arc_obj.p)
-            bound!(bb4, arc_obj.q)
+    for a in inv_bisector_arcs
+        if a isa CircleArc2F
+            bound!(bb4, a.center + a.radius * point(cos(a.theta1), sin(a.theta1)))
+            bound!(bb4, a.center + a.radius * point(cos(a.theta2), sin(a.theta2)))
+            bound!(bb4, a.center)
+        else
+            bound!(bb4, a.p)
+            bound!(bb4, a.q)
         end
     end
     bb4 = bb4 + 0.2
-
-    # Page 5 bounding box includes everything from Page 4 plus the full inverted supporting circles
-    bb5 = BBox(ps) + 0.2
-    bound!(bb5, polar_pts)
-    bound!(bb5, point(0.0, 0.0))
-    bound!(bb5, BBox(point(-1.0, -1.0), point(1.0, 1.0)))
-
-    for inv_obj in inv_circles
-        if inv_obj isa Circle2F
-            c_min = inv_obj.center - point(inv_obj.radius, inv_obj.radius)
-            c_max = inv_obj.center + point(inv_obj.radius, inv_obj.radius)
-            bound!(bb5, BBox(c_min, c_max))
-        end
+    for c in inv_circles
+        c isa Circle2F || continue
+        r = point(c.radius, c.radius)
+        bound!(bb5, BBox(c.center - r, c.center + r))
     end
     bb5 = bb5 + 0.2
 
-    # Create PDF surface
-    cw, ch = 1000, 1000
-    outdir = example_output()
-    mkpath(outdir)
-    pdf_path = joinpath(outdir, filename)
-    surface = CairoPDFSurface(pdf_path, cw, ch)
-    cr = CairoContext(surface)
-
-    # Page 1: draw the point set and origin
-    Cairo.save(cr)
-    s = cairo_draw_setup(cr, bb12, cw, ch, 20)
-    set_source_rgb(cr, 0.0, 0.0, 1.0)
-    cairo_draw_points(cr, Points(ps), 5 / s)
-    set_source_rgb(cr, 0.0, 0.6, 0.0) # green square for origin
-    draw_origin(cr, s, 10)
-    Cairo.restore(cr)
-    Cairo.show_page(cr)
-
-    # Page 2: draw the convex hull polygon, points, and origin
-    Cairo.save(cr)
-    s = cairo_draw_setup(cr, bb12, cw, ch, 20)
-    set_source_rgb(cr, 0.0, 0.0, 1.0)
-    cairo_draw_points(cr, Points(ps), 5 / s)
-    set_source_rgb(cr, 1.0, 0.0, 0.0)
-    set_line_width(cr, 2.0)
-    cairo_draw_polygon(cr, hull; close = true)
-    set_source_rgb(cr, 0.0, 0.6, 0.0)
-    draw_origin(cr, s, 10)
-    Cairo.restore(cr)
-    Cairo.show_page(cr)
-
-    # Page 3: draw original convex hull, origin, polar points, dual polygon, polar lines, and unit inversion circle
-    Cairo.save(cr)
-    s = cairo_draw_setup(cr, bb3, cw, ch, 20)
-
-    # Draw polar lines of the convex hull vertices
-    set_source_rgba(cr, 0.4, 0.4, 0.8, 0.6)
-    set_line_width(cr, 1.0)
-    for pl in polar_lines
-        draw_plane_line(cr, pl, bb3)
-    end
-
-    # Draw unit inversion circle (dashed charcoal)
-    set_source_rgba(cr, 0.2, 0.2, 0.2, 0.7)
-    set_line_width(cr, 1.5)
-    Cairo.set_dash(cr, [6.0, 4.0], 0.0)
-    Cairo.new_path(cr)
-    Cairo.arc(cr, 0.0, 0.0, 1.0, 0, 2pi)
-    Cairo.stroke(cr)
-    Cairo.set_dash(cr, Float64[], 0.0)
-
-    # Draw original convex hull in black
-    set_source_rgb(cr, 0.0, 0.0, 0.0)
-    set_line_width(cr, 2.0)
-    cairo_draw_polygon(cr, hull; close = true)
-
-    # Draw origin in green square
-    set_source_rgb(cr, 0.0, 0.6, 0.0)
-    draw_origin(cr, s, 10)
-
-    # Draw polar points of supporting lines in dark purple
-    set_source_rgb(cr, 0.5, 0.0, 0.5)
-    cairo_draw_points(cr, Points(polar_pts), 6 / s)
-
-    # Draw dual convex hull polygon of polar points in green
-    set_source_rgb(cr, 0.1, 0.75, 0.2)
-    set_line_width(cr, 2.0)
-    cairo_draw_polygon(cr, dual_hull; close = true)
-
-    Cairo.restore(cr)
-    Cairo.show_page(cr)
-
-    # Color selection function: 2 alternating colors, plus a 3rd color if n_hull is odd for the last element
-    function get_edge_color(i::Int, n::Int)
-        colors = [
-            (0.0, 0.75, 0.85),   # Color 1: Cyan
-            (0.95, 0.50, 0.0),   # Color 2: Amber / Orange
-            (0.85, 0.15, 0.70),  # Color 3: Magenta / Purple (for last element if n is odd)
-        ]
-        if isodd(n) && i == n
-            return colors[3]
-        else
-            return colors[mod1(i, 2)]
-        end
-    end
-
-    # Page 4: draw Page 3 elements + inverted bisector circular arcs with alternating colors & 30% sector fills
-    Cairo.save(cr)
-    s = cairo_draw_setup(cr, bb4, cw, ch, 20)
-
-    # 1. Draw 30% transparent circular sector fills FIRST before anything else
-    for i in 1:n_hull
-        col = get_edge_color(i, n_hull)
-        set_source_rgba(cr, col[1], col[2], col[3], 0.30)
-        arc_obj = inv_bisector_arcs[i]
-        if arc_obj isa CircleArc2F
-            cx, cy = arc_obj.center[1], arc_obj.center[2]
-            r = arc_obj.radius
-            Cairo.new_path(cr)
-            Cairo.move_to(cr, cx, cy)
-            Cairo.arc(cr, cx, cy, r, arc_obj.theta1, arc_obj.theta2)
-            Cairo.close_path(cr)
-            Cairo.fill(cr)
-        end
-    end
-
-    # 2. Draw unit inversion circle (dashed charcoal)
-    set_source_rgba(cr, 0.2, 0.2, 0.2, 0.7)
-    set_line_width(cr, 1.5)
-    Cairo.set_dash(cr, [6.0, 4.0], 0.0)
-    Cairo.new_path(cr)
-    Cairo.arc(cr, 0.0, 0.0, 1.0, 0, 2pi)
-    Cairo.stroke(cr)
-    Cairo.set_dash(cr, Float64[], 0.0)
-
-    # 3. Draw polar lines of the convex hull vertices
-    set_source_rgba(cr, 0.4, 0.4, 0.8, 0.6)
-    set_line_width(cr, 1.0)
-    for pl in polar_lines
-        draw_plane_line(cr, pl, bb4)
-    end
-
-    # 4. Draw edges of the polar polygon (dual_hull) in Green
-    set_source_rgb(cr, 0.1, 0.75, 0.2)
-    set_line_width(cr, 2.0)
-    cairo_draw_polygon(cr, dual_hull; close = true)
-
-    # 5. Draw original convex hull polygon in Black
-    set_source_rgb(cr, 0.0, 0.0, 0.0)
-    set_line_width(cr, 2.0)
-    cairo_draw_polygon(cr, hull; close = true)
-
-    # 6. Draw inner halved polygon (hull / 2.0) with alternating colors
-    set_line_width(cr, 2.5)
-    for i in 1:n_hull
-        col = get_edge_color(i, n_hull)
-        set_source_rgb(cr, col...)
-        p1 = hull[i] / 2.0
-        p2 = hull[mod1(i + 1, n_hull)] / 2.0
-        Cairo.new_path(cr)
-        Cairo.move_to(cr, p1[1], p1[2])
-        Cairo.line_to(cr, p2[1], p2[2])
-        Cairo.stroke(cr)
-    end
-
-    # 7. Draw origin in green square
-    set_source_rgb(cr, 0.0, 0.6, 0.0)
-    draw_origin(cr, s, 10)
-
-    # 8. Draw polar polygon vertices in matching alternating colors
-    for i in 1:n_hull
-        col = get_edge_color(i, n_hull)
-        set_source_rgb(cr, col...)
-        cairo_draw_points(cr, [polar_pts[i]], 6 / s)
-    end
-
-    # 9. Draw inverted bisector segment circular arcs with matching alternating colors
-    set_line_width(cr, 3.0)
-    for i in 1:n_hull
-        col = get_edge_color(i, n_hull)
-        set_source_rgb(cr, col...)
-        arc_obj = inv_bisector_arcs[i]
-        if arc_obj isa CircleArc2F
-            Cairo.new_path(cr)
-            Cairo.arc(
-                cr,
-                arc_obj.center[1],
-                arc_obj.center[2],
-                arc_obj.radius,
-                arc_obj.theta1,
-                arc_obj.theta2,
-            )
-            Cairo.stroke(cr)
-        elseif arc_obj isa Segment2F
-            Cairo.new_path(cr)
-            Cairo.move_to(cr, arc_obj.p[1], arc_obj.p[2])
-            Cairo.line_to(cr, arc_obj.q[1], arc_obj.q[2])
-            Cairo.stroke(cr)
-        end
-    end
-
-    Cairo.restore(cr)
-    Cairo.show_page(cr)
-
-    # Page 5: inverted circles of halved polygon edges + all Page 4 elements
-    Cairo.save(cr)
-    s = cairo_draw_setup(cr, bb5, cw, ch, 20)
-
-    # 1. Draw 30% transparent circular sector fills FIRST before anything else
-    for i in 1:n_hull
-        col = get_edge_color(i, n_hull)
-        set_source_rgba(cr, col[1], col[2], col[3], 0.30)
-        arc_obj = inv_bisector_arcs[i]
-        if arc_obj isa CircleArc2F
-            cx, cy = arc_obj.center[1], arc_obj.center[2]
-            r = arc_obj.radius
-            Cairo.new_path(cr)
-            Cairo.move_to(cr, cx, cy)
-            Cairo.arc(cr, cx, cy, r, arc_obj.theta1, arc_obj.theta2)
-            Cairo.close_path(cr)
-            Cairo.fill(cr)
-        end
-    end
-
-    # 2. Draw full inverted circles of halved edges
-    set_source_rgba(cr, 0.2, 0.6, 0.9, 0.4)
-    set_line_width(cr, 1.5)
-    for inv_obj in inv_circles
-        if inv_obj isa Circle2F
-            Cairo.new_path(cr)
-            Cairo.arc(cr, inv_obj.center[1], inv_obj.center[2], inv_obj.radius, 0, 2pi)
-            Cairo.stroke(cr)
-        elseif inv_obj isa Line{2,Float64}
-            draw_plane_line(cr, inv_obj, bb5)
-        end
-    end
-
-    # 3. Draw unit inversion circle (dashed charcoal)
-    set_source_rgba(cr, 0.2, 0.2, 0.2, 0.7)
-    set_line_width(cr, 1.5)
-    Cairo.set_dash(cr, [6.0, 4.0], 0.0)
-    Cairo.new_path(cr)
-    Cairo.arc(cr, 0.0, 0.0, 1.0, 0, 2pi)
-    Cairo.stroke(cr)
-    Cairo.set_dash(cr, Float64[], 0.0)
-
-    # 4. Draw polar lines of the convex hull vertices
-    set_source_rgba(cr, 0.4, 0.4, 0.8, 0.6)
-    set_line_width(cr, 1.0)
-    for pl in polar_lines
-        draw_plane_line(cr, pl, bb5)
-    end
-
-    # 5. Draw edges of the polar polygon (dual_hull) in Green
-    set_source_rgb(cr, 0.1, 0.75, 0.2)
-    set_line_width(cr, 2.0)
-    cairo_draw_polygon(cr, dual_hull; close = true)
-
-    # 6. Draw original convex hull polygon in Black
-    set_source_rgb(cr, 0.0, 0.0, 0.0)
-    set_line_width(cr, 2.0)
-    cairo_draw_polygon(cr, hull; close = true)
-
-    # 7. Draw inner halved polygon (hull / 2.0) with alternating colors
-    set_line_width(cr, 2.5)
-    for i in 1:n_hull
-        col = get_edge_color(i, n_hull)
-        set_source_rgb(cr, col...)
-        p1 = hull[i] / 2.0
-        p2 = hull[mod1(i + 1, n_hull)] / 2.0
-        Cairo.new_path(cr)
-        Cairo.move_to(cr, p1[1], p1[2])
-        Cairo.line_to(cr, p2[1], p2[2])
-        Cairo.stroke(cr)
-    end
-
-    # 8. Draw origin in green square
-    set_source_rgb(cr, 0.0, 0.6, 0.0)
-    draw_origin(cr, s, 10)
-
-    # 9. Draw polar polygon vertices in matching alternating colors
-    for i in 1:n_hull
-        col = get_edge_color(i, n_hull)
-        set_source_rgb(cr, col...)
-        cairo_draw_points(cr, [polar_pts[i]], 6 / s)
-    end
-
-    # 10. Draw inverted bisector segment circular arcs with matching alternating colors
-    set_line_width(cr, 3.0)
-    for i in 1:n_hull
-        col = get_edge_color(i, n_hull)
-        set_source_rgb(cr, col...)
-        arc_obj = inv_bisector_arcs[i]
-        if arc_obj isa CircleArc2F
-            Cairo.new_path(cr)
-            Cairo.arc(
-                cr,
-                arc_obj.center[1],
-                arc_obj.center[2],
-                arc_obj.radius,
-                arc_obj.theta1,
-                arc_obj.theta2,
-            )
-            Cairo.stroke(cr)
-        elseif arc_obj isa Segment2F
-            Cairo.new_path(cr)
-            Cairo.move_to(cr, arc_obj.p[1], arc_obj.p[2])
-            Cairo.line_to(cr, arc_obj.q[1], arc_obj.q[2])
-            Cairo.stroke(cr)
-        end
-    end
-
-    Cairo.restore(cr)
-    Cairo.show_page(cr)
-
-    # Page 6: shape formed by circular arcs (filled light gray) with inner polar green polygon (filled white)
-    Cairo.save(cr)
-    s = cairo_draw_setup(cr, bb5, cw, ch, 20)
-
-    # Compute outer shape as CurvePolygon2D
-    CP = CurvePolygon2D(inv_bisector_arcs)
-
-    # 1. Outer shape formed by circular arcs: filled in light gray, arcs stroked in same uniform color
-    Cairo.new_path(cr)
-    for c in CP.curves
-        if c isa CircleArc2F
-            Cairo.arc(cr, c.center[1], c.center[2], c.radius, c.theta1, c.theta2)
-        elseif c isa Segment2F
-            Cairo.line_to(cr, c.q[1], c.q[2])
-        end
-    end
-    Cairo.close_path(cr)
-    set_source_rgb(cr, 0.9, 0.9, 0.9) # Light gray fill
-    Cairo.fill_preserve(cr)
-    set_source_rgb(cr, 0.15, 0.15, 0.5) # Uniform arc outline color
-    set_line_width(cr, 3.0)
-    Cairo.stroke(cr)
-
-    # 2. Inner polar polygon (dual_hull): filled in white, edges in green
-    Cairo.new_path(cr)
-    Cairo.move_to(cr, dual_hull[1][1], dual_hull[1][2])
-    for i in 2:length(dual_hull)
-        Cairo.line_to(cr, dual_hull[i][1], dual_hull[i][2])
-    end
-    Cairo.close_path(cr)
-    set_source_rgb(cr, 1.0, 1.0, 1.0) # White fill
-    Cairo.fill_preserve(cr)
-    set_source_rgb(cr, 0.1, 0.75, 0.2) # Green stroke
-    set_line_width(cr, 2.0)
-    Cairo.stroke(cr)
-
-    Cairo.restore(cr)
-    Cairo.show_page(cr)
-
-    # Page 7: Tangent line to Q at random alpha, tangency point q, and intersections u & v with CP
-    Cairo.save(cr)
-    s = cairo_draw_setup(cr, bb5, cw, ch, 20)
-
-    # Alias inner polar polygon as Q
-    Q = dual_hull
-    alpha_rand = 2pi * rand()
-    line_tan, q_tan = tangent_line(Q, alpha_rand)
-    q_pt, u_pt, u_t, v_pt, v_t =
-        BasicCompGeometry.tangent_intersections_cp(CP, Q, alpha_rand)
-
-    # 1. Draw outer shape CP filled in light gray
-    Cairo.new_path(cr)
-    for c in CP.curves
-        if c isa CircleArc2F
-            Cairo.arc(cr, c.center[1], c.center[2], c.radius, c.theta1, c.theta2)
-        elseif c isa Segment2F
-            Cairo.line_to(cr, c.q[1], c.q[2])
-        end
-    end
-    Cairo.close_path(cr)
-    set_source_rgb(cr, 0.9, 0.9, 0.9)
-    Cairo.fill_preserve(cr)
-    set_source_rgb(cr, 0.15, 0.15, 0.5)
-    set_line_width(cr, 3.0)
-    Cairo.stroke(cr)
-
-    # 2. Draw inner polar polygon Q (dual_hull) filled in white, green stroke
-    Cairo.new_path(cr)
-    Cairo.move_to(cr, Q[1][1], Q[1][2])
-    for i in 2:length(Q)
-        Cairo.line_to(cr, Q[i][1], Q[i][2])
-    end
-    Cairo.close_path(cr)
-    set_source_rgb(cr, 1.0, 1.0, 1.0)
-    Cairo.fill_preserve(cr)
-    set_source_rgb(cr, 0.1, 0.75, 0.2)
-    set_line_width(cr, 2.0)
-    Cairo.stroke(cr)
-
-    # 3. Draw origin in green square
-    set_source_rgb(cr, 0.0, 0.6, 0.0)
-    draw_origin(cr, s, 10)
-
-    # 4. Draw tangent line (dashed magenta/purple)
-    set_source_rgb(cr, 0.8, 0.1, 0.8)
-    set_line_width(cr, 2.0)
-    Cairo.set_dash(cr, [6.0, 4.0], 0.0)
-    draw_plane_line(cr, line_tan, bb5)
-    Cairo.set_dash(cr, Float64[], 0.0)
-
-    # 5. Draw tangency point q (red circle)
-    set_source_rgb(cr, 1.0, 0.0, 0.0)
-    cairo_draw_points(cr, [q_pt], 7 / s)
-
-    # 6. Draw u (right turn, blue circle) and v (left turn, orange circle)
-    set_source_rgb(cr, 0.0, 0.3, 0.9) # u: blue
-    cairo_draw_points(cr, [u_pt], 8 / s)
-
-    set_source_rgb(cr, 0.95, 0.5, 0.0) # v: orange
-    cairo_draw_points(cr, [v_pt], 8 / s)
-
-    Cairo.restore(cr)
-    Cairo.show_page(cr)
-
-    # Page 8: Plot of before_tangent_to_polygon and after_tangent_to_polygon vs alpha ∈ [0, 2π]
-    Cairo.save(cr)
-    # Custom 2D plot coordinate mapping: [0, 2π] × [0, 1] mapped to page canvas with padding
-    pad = 80.0
-    plot_w = cw - 2 * pad
-    plot_h = ch - 2 * pad
-
-    function map_plot(a_val, y_val)
-        x_px = pad + (a_val / 2pi) * plot_w
-        y_px = ch - (pad + y_val * plot_h)
-        return x_px, y_px
-    end
-
-    # Background fill (white)
-    set_source_rgb(cr, 1.0, 1.0, 1.0)
-    Cairo.rectangle(cr, 0, 0, cw, ch)
-    Cairo.fill(cr)
-
-    # Grid lines and axes
-    set_source_rgb(cr, 0.9, 0.9, 0.9)
-    set_line_width(cr, 1.0)
-    for y_grid in 0.0:0.2:1.0
-        x1, y1 = map_plot(0.0, y_grid)
-        x2, y2 = map_plot(2pi, y_grid)
-        Cairo.move_to(cr, x1, y1)
-        Cairo.line_to(cr, x2, y2)
-        Cairo.stroke(cr)
-    end
-    for a_grid in 0.0:(pi/2):2pi
-        x1, y1 = map_plot(a_grid, 0.0)
-        x2, y2 = map_plot(a_grid, 1.0)
-        Cairo.move_to(cr, x1, y1)
-        Cairo.line_to(cr, x2, y2)
-        Cairo.stroke(cr)
-    end
-
-    # Axes border
-    set_source_rgb(cr, 0.2, 0.2, 0.2)
-    set_line_width(cr, 2.0)
-    x_bl, y_bl = map_plot(0.0, 0.0)
-    x_tr, y_tr = map_plot(2pi, 1.0)
-    Cairo.rectangle(cr, pad, y_tr, plot_w, plot_h)
-    Cairo.stroke(cr)
-
-    # Text Labels on Axes
-    Cairo.select_font_face(cr, "Sans", Cairo.FONT_SLANT_NORMAL, Cairo.FONT_WEIGHT_BOLD)
-    Cairo.set_font_size(cr, 18.0)
-
-    # Y-axis labels
-    for y_val in 0.0:0.25:1.0
-        x_p, y_p = map_plot(0.0, y_val)
-        Cairo.move_to(cr, x_p - 45, y_p + 6)
-        Cairo.show_text(cr, string(y_val))
-    end
-
-    # X-axis labels
-    x_labels = [("0", 0.0), ("π/2", pi/2), ("π", pi), ("3π/2", 3pi/2), ("2π", 2pi)]
-    for (lbl, a_val) in x_labels
-        x_p, y_p = map_plot(a_val, 0.0)
-        Cairo.move_to(cr, x_p - 15, y_p + 30)
-        Cairo.show_text(cr, lbl)
-    end
-
-    # Axis titles
-    Cairo.move_to(cr, cw / 2 - 40, ch - pad + 60)
-    Cairo.show_text(cr, "α (radians)")
-
-    # Sample 800 values (4 times 200) on [0, 2π]
-    n_samples = 800
-    alphas = range(0.0, 2pi, length = n_samples)
-    u_vals = [before_tangent_to_polygon(CP, Q, a) for a in alphas]
-    v_vals = [after_tangent_to_polygon(CP, Q, a) for a in alphas]
-
-    # Helper function to plot values while breaking path on wrap-around jump discontinuity (> 0.5)
-    function draw_discontinuous_plot(cr, alphas, vals, color)
-        set_source_rgb(cr, color...)
-        set_line_width(cr, 2.5)
-        Cairo.new_path(cr)
-        x0, y0 = map_plot(alphas[1], vals[1])
-        Cairo.move_to(cr, x0, y0)
-        for i in 2:length(alphas)
-            xi, yi = map_plot(alphas[i], vals[i])
-            if abs(vals[i] - vals[i-1]) > 0.5
-                Cairo.stroke(cr)
-                Cairo.new_path(cr)
-                Cairo.move_to(cr, xi, yi)
-            else
-                Cairo.line_to(cr, xi, yi)
-            end
-        end
-        Cairo.stroke(cr)
-    end
-
-    # Plot u_vals (before_tangent_to_polygon - Blue)
-    draw_discontinuous_plot(cr, alphas, u_vals, (0.0, 0.3, 0.9))
-
-    # Plot v_vals (after_tangent_to_polygon - Orange)
-    draw_discontinuous_plot(cr, alphas, v_vals, (0.95, 0.5, 0.0))
-
-    Cairo.restore(cr)
-    Cairo.show_page(cr)
-
-    # Page 9: Same graph as Page 8 (without labels), plus vertical gray segments between before (u) and after (v) curves
-    Cairo.save(cr)
-
-    # Background fill (white)
-    set_source_rgb(cr, 1.0, 1.0, 1.0)
-    Cairo.rectangle(cr, 0, 0, cw, ch)
-    Cairo.fill(cr)
-
-    # Grid lines and axes
-    set_source_rgb(cr, 0.9, 0.9, 0.9)
-    set_line_width(cr, 1.0)
-    for y_grid in 0.0:0.2:1.0
-        x1, y1 = map_plot(0.0, y_grid)
-        x2, y2 = map_plot(2pi, y_grid)
-        Cairo.move_to(cr, x1, y1)
-        Cairo.line_to(cr, x2, y2)
-        Cairo.stroke(cr)
-    end
-    for a_grid in 0.0:(pi/2):2pi
-        x1, y1 = map_plot(a_grid, 0.0)
-        x2, y2 = map_plot(a_grid, 1.0)
-        Cairo.move_to(cr, x1, y1)
-        Cairo.line_to(cr, x2, y2)
-        Cairo.stroke(cr)
-    end
-
-    # Axes border
-    set_source_rgb(cr, 0.2, 0.2, 0.2)
-    set_line_width(cr, 2.0)
-    Cairo.rectangle(cr, pad, y_tr, plot_w, plot_h)
-    Cairo.stroke(cr)
-
-    # Text Labels on Axes
-    Cairo.select_font_face(cr, "Sans", Cairo.FONT_SLANT_NORMAL, Cairo.FONT_WEIGHT_BOLD)
-    Cairo.set_font_size(cr, 18.0)
-
-    for y_val in 0.0:0.25:1.0
-        x_p, y_p = map_plot(0.0, y_val)
-        Cairo.move_to(cr, x_p - 45, y_p + 6)
-        Cairo.show_text(cr, string(y_val))
-    end
-
-    for (lbl, a_val) in x_labels
-        x_p, y_p = map_plot(a_val, 0.0)
-        Cairo.move_to(cr, x_p - 15, y_p + 30)
-        Cairo.show_text(cr, lbl)
-    end
-
-    # Axis title
-    Cairo.move_to(cr, cw / 2 - 40, ch - pad + 60)
-    Cairo.show_text(cr, "α (radians)")
-
-    # Draw vertical gray segments between u and v for each sampled alpha
-    set_source_rgba(cr, 0.5, 0.5, 0.5, 0.6)
-    set_line_width(cr, 1.2)
-    for i in 1:n_samples
-        a_i = alphas[i]
-        u_i = u_vals[i]
-        v_i = v_vals[i]
-
-        if u_i <= v_i
-            # Continuous interval from u_i up to v_i
-            x_p, y_u = map_plot(a_i, u_i)
-            _, y_v = map_plot(a_i, v_i)
-            Cairo.new_path(cr)
-            Cairo.move_to(cr, x_p, y_u)
-            Cairo.line_to(cr, x_p, y_v)
-            Cairo.stroke(cr)
-        else
-            # Wrap-around: segment from u_i to 1.0, and from 0.0 to v_i
-            x_p, y_u = map_plot(a_i, u_i)
-            _, y_top = map_plot(a_i, 1.0)
-            Cairo.new_path(cr)
-            Cairo.move_to(cr, x_p, y_u)
-            Cairo.line_to(cr, x_p, y_top)
-            Cairo.stroke(cr)
-
-            _, y_bot = map_plot(a_i, 0.0)
-            _, y_v = map_plot(a_i, v_i)
-            Cairo.new_path(cr)
-            Cairo.move_to(cr, x_p, y_bot)
-            Cairo.line_to(cr, x_p, y_v)
-            Cairo.stroke(cr)
-        end
-    end
-
-    Cairo.restore(cr)
-    Cairo.show_page(cr)
-
-    # Draw Page 10 (PDF page) with random x1
-    Cairo.save(cr)
-    x1_pdf = 2pi * rand()
-    stair_v_info = draw_page_10!(
-        cr,
-        x1_pdf,
-        cw,
-        ch,
-        pad,
-        plot_w,
-        plot_h,
-        y_tr,
-        alphas,
-        u_vals,
-        v_vals,
-        n_samples,
-        map_plot,
-        draw_discontinuous_plot,
-        x_labels,
+    return (;
+        ps,
+        hull,
+        n_hull,
+        half_edge,
+        polar_pts,
+        Q = dual_hull,
+        polar_lines,
+        inv_bisector_arcs,
+        inv_circles,
+        CP = CurvePolygon2D(inv_bisector_arcs),
+        bb12,
+        bb3,
+        bb4,
+        bb5,
     )
-
-    Cairo.restore(cr)
-    Cairo.show_page(cr)
-
-    # Page 11: Copy of Page 6 + tangent lines to Q at values x_1, x_2, ..., x_t of staircase vertical walls
-    Cairo.save(cr)
-    s = cairo_draw_setup(cr, bb5, cw, ch, 20)
-
-    # Compute new polygon formed by intersecting consecutive tangent lines in counterclockwise order
-    Q = dual_hull
-    sorted_v_info = sort(stair_v_info, by = item -> mod(item[1], 2pi))
-    unique_v_info = Tuple{Float64,Tuple{Float64,Float64,Float64}}[]
-    for item in sorted_v_info
-        if isempty(unique_v_info) || abs(mod(item[1] - unique_v_info[end][1], 2pi)) > 1e-5
-            push!(unique_v_info, item)
-        end
-    end
-
-    m_v = length(unique_v_info)
-    intersections = Point{2,Float64}[]
-    if m_v >= 3
-        lines_and_cols = [(tangent_line(Q, item[1])[1], item[2]) for item in unique_v_info]
-        for j in 1:m_v
-            l_curr = lines_and_cols[j][1]
-            l_next = lines_and_cols[mod1(j + 1, m_v)][1]
-            push!(intersections, line_intersection(l_curr, l_next))
-        end
-    end
-
-    # 1. Outer shape CP filled in light gray
-    Cairo.new_path(cr)
-    for c in CP.curves
-        if c isa CircleArc2F
-            Cairo.arc(cr, c.center[1], c.center[2], c.radius, c.theta1, c.theta2)
-        elseif c isa Segment2F
-            Cairo.line_to(cr, c.q[1], c.q[2])
-        end
-    end
-    Cairo.close_path(cr)
-    set_source_rgb(cr, 0.9, 0.9, 0.9)
-    Cairo.fill_preserve(cr)
-    set_source_rgb(cr, 0.15, 0.15, 0.5)
-    set_line_width(cr, 3.0)
-    Cairo.stroke(cr)
-
-    # 2. Inner polar polygon Q (dual_hull) filled in white, green stroke
-    Cairo.new_path(cr)
-    Cairo.move_to(cr, Q[1][1], Q[1][2])
-    for i in 2:length(Q)
-        Cairo.line_to(cr, Q[i][1], Q[i][2])
-    end
-    Cairo.close_path(cr)
-    set_source_rgb(cr, 1.0, 1.0, 1.0)
-    Cairo.fill_preserve(cr)
-    set_source_rgb(cr, 0.1, 0.75, 0.2)
-    set_line_width(cr, 2.0)
-    Cairo.stroke(cr)
-
-    # 3. Draw origin in green square
-    set_source_rgb(cr, 0.0, 0.6, 0.0)
-    draw_origin(cr, s, 10)
-
-    # 4. Tangent lines to Q at values x_i of staircase vertical walls (matching Page 10 colors)
-    for (x_i, col) in stair_v_info
-        line_tan, q_tan = tangent_line(Q, x_i)
-        set_source_rgb(cr, col...)
-        set_line_width(cr, 2.0)
-        Cairo.set_dash(cr, [6.0, 4.0], 0.0)
-        draw_plane_line(cr, line_tan, bb5)
-        Cairo.set_dash(cr, Float64[], 0.0)
-        cairo_draw_points(cr, [q_tan], 7 / s)
-    end
-
-    Cairo.restore(cr)
-    Cairo.show_page(cr)
-
-    # Page 12: Copy of Page 6 + new polygon formed by intersecting consecutive tangent lines
-    Cairo.save(cr)
-    s = cairo_draw_setup(cr, bb5, cw, ch, 20)
-
-    # 1. Outer shape CP filled in light gray
-    Cairo.new_path(cr)
-    for c in CP.curves
-        if c isa CircleArc2F
-            Cairo.arc(cr, c.center[1], c.center[2], c.radius, c.theta1, c.theta2)
-        elseif c isa Segment2F
-            Cairo.line_to(cr, c.q[1], c.q[2])
-        end
-    end
-    Cairo.close_path(cr)
-    set_source_rgb(cr, 0.9, 0.9, 0.9)
-    Cairo.fill_preserve(cr)
-    set_source_rgb(cr, 0.15, 0.15, 0.5)
-    set_line_width(cr, 3.0)
-    Cairo.stroke(cr)
-
-    # 2. Inner polar polygon Q (dual_hull) filled in white
-    Cairo.new_path(cr)
-    Cairo.move_to(cr, Q[1][1], Q[1][2])
-    for i in 2:length(Q)
-        Cairo.line_to(cr, Q[i][1], Q[i][2])
-    end
-    Cairo.close_path(cr)
-    set_source_rgb(cr, 1.0, 1.0, 1.0)
-    Cairo.fill(cr)
-
-    # 3. Draw origin in green square
-    set_source_rgb(cr, 0.0, 0.6, 0.0)
-    draw_origin(cr, s, 10)
-
-    # 4. Fill new polygon with 30% opacity yellow (drawn after Q fill)
-    if length(intersections) >= 3
-        set_source_rgba(cr, 1.0, 0.9, 0.0, 0.30) # 30% opacity yellow
-        Cairo.new_path(cr)
-        Cairo.move_to(cr, intersections[1][1], intersections[1][2])
-        for j in 2:length(intersections)
-            Cairo.line_to(cr, intersections[j][1], intersections[j][2])
-        end
-        Cairo.close_path(cr)
-        Cairo.fill(cr)
-    end
-
-    # 5. Draw boundary of inner polygon Q again (green stroke)
-    Cairo.new_path(cr)
-    Cairo.move_to(cr, Q[1][1], Q[1][2])
-    for i in 2:length(Q)
-        Cairo.line_to(cr, Q[i][1], Q[i][2])
-    end
-    Cairo.close_path(cr)
-    set_source_rgb(cr, 0.1, 0.75, 0.2)
-    set_line_width(cr, 4.0)
-    Cairo.stroke(cr)
-
-    # 6. Draw boundary of the new polygon (colored edges and vertices)
-    if m_v >= 3
-        lines_and_cols = [(tangent_line(Q, item[1])[1], item[2]) for item in unique_v_info]
-        for j in 1:m_v
-            p_start = intersections[mod1(j - 1, m_v)]
-            p_end = intersections[j]
-            col = lines_and_cols[j][2]
-
-            set_source_rgb(cr, col...)
-            set_line_width(cr, 3.5)
-            Cairo.new_path(cr)
-            Cairo.move_to(cr, p_start[1], p_start[2])
-            Cairo.line_to(cr, p_end[1], p_end[2])
-            Cairo.stroke(cr)
-        end
-
-        # Draw intersection vertices
-        set_source_rgb(cr, 0.2, 0.2, 0.2)
-        cairo_draw_points(cr, intersections, 6 / s)
-    end
-
-    Cairo.restore(cr)
-    Cairo.show_page(cr)
-
-    # Page 13: Original polygon P + polar points of tangent lines from Page 11 with 20% opacity disks centered at points with radius = dist(p, origin)
-    Cairo.save(cr)
-
-    # Compute bounding box for Page 13 including disks
-    bb13 = BBox(ps) + 0.2
-    bound!(bb13, point(0.0, 0.0))
-    for (x_i, _) in stair_v_info
-        line_tan, _ = tangent_line(Q, x_i)
-        p_i = polar(line_tan)
-        r_i = norm(p_i)
-        bound!(bb13, p_i + point(r_i, r_i))
-        bound!(bb13, p_i - point(r_i, r_i))
-    end
-    bb13 = bb13 + 0.2
-
-    s = cairo_draw_setup(cr, bb13, cw, ch, 20)
-
-    # 1. Fill inner polygon (hull) in light gray FIRST
-    Cairo.new_path(cr)
-    Cairo.move_to(cr, hull[1][1], hull[1][2])
-    for i in 2:length(hull)
-        Cairo.line_to(cr, hull[i][1], hull[i][2])
-    end
-    Cairo.close_path(cr)
-    set_source_rgb(cr, 0.85, 0.85, 0.85) # Gray fill
-    Cairo.fill(cr)
-
-    # 2. Draw filled disks (20% opacity) and their circle boundaries centered at polar points
-    for (x_i, col) in stair_v_info
-        line_tan, _ = tangent_line(Q, x_i)
-        p_i = polar(line_tan)
-        r_i = norm(p_i)
-        set_source_rgba(cr, col[1], col[2], col[3], 0.20)
-        Cairo.new_path(cr)
-        Cairo.arc(cr, p_i[1], p_i[2], r_i, 0, 2pi)
-        Cairo.fill_preserve(cr)
-        set_source_rgb(cr, col...)
-        set_line_width(cr, 1.5)
-        Cairo.stroke(cr)
-    end
-
-    # 3. Stroke boundary of original polygon in Black
-    set_source_rgb(cr, 0.0, 0.0, 0.0)
-    set_line_width(cr, 2.0)
-    cairo_draw_polygon(cr, hull; close = true)
-
-    # 4. Draw polar points in their corresponding colors
-    for (x_i, col) in stair_v_info
-        line_tan, _ = tangent_line(Q, x_i)
-        p_i = polar(line_tan)
-        set_source_rgb(cr, col...)
-        cairo_draw_points(cr, [p_i], 7 / s)
-    end
-
-    # Draw a bigger circle around the point corresponding to x1 in its consistent fixed color
-    if !isempty(stair_v_info)
-        x1_val, col1 = stair_v_info[1]
-        line_tan1, _ = tangent_line(Q, x1_val)
-        p1_pt = polar(line_tan1)
-        set_source_rgb(cr, col1...)
-        set_line_width(cr, 2.5)
-        Cairo.new_path(cr)
-        Cairo.arc(cr, p1_pt[1], p1_pt[2], 16 / s, 0, 2pi)
-        Cairo.stroke(cr)
-    end
-
-    # 5. Draw origin point AFTER drawing everything else
-    set_source_rgb(cr, 0.0, 0.6, 0.0)
-    draw_origin(cr, s, 20)
-
-    Cairo.restore(cr)
-    Cairo.show_page(cr)
-
-    Cairo.finish(surface)
-    println("Output written to ", relpath(pdf_path, PROJROOT))
 end
 
-function draw_page_10!(
-    cr,
-    x1::Float64,
-    cw,
-    ch,
-    pad,
-    plot_w,
-    plot_h,
-    y_tr,
-    alphas,
-    u_vals,
-    v_vals,
-    n_samples,
-    map_plot,
-    draw_discontinuous_plot,
-    x_labels,
+# Edge colors: cyan and amber alternate; an odd last edge is magenta.
+function edge_color(i::Int, n::Int)
+    isodd(n) && i == n && return (0.85, 0.15, 0.70)
+    return isodd(i) ? (0.0, 0.75, 0.85) : (0.95, 0.50, 0.0)
+end
+
+# The Cairo frames are 1000 px wide; the Ipe pages are 500 pt, so pixel widths
+# and radii are halved.
+const IPE_SIDE = 500.0
+pen(px) = ipe_pen(px / 2)
+rgb(c) = ipe_rgb(c)
+const GREEN = ipe_rgb(0.1, 0.75, 0.2)
+const ORIGIN = ipe_rgb(0.0, 0.6, 0.0)
+const NAVY = ipe_rgb(0.15, 0.15, 0.5)
+const LIGHT_GRAY = ipe_rgb(0.9, 0.9, 0.9)
+const POLAR_LINE = ipe_rgb(0.64, 0.64, 0.88)  # (0.4, 0.4, 0.8) at 60% over white
+const UNIT_CIRCLE = ipe_rgb(0.44, 0.44, 0.44)  # (0.2, 0.2, 0.2) at 70% over white
+
+# Start a page showing world box `bb`. The white frame fixes the cropped page
+# to the whole box, so consecutive pages line up.
+function start_page!(fig, bb; first = false)
+    first || new_page!(fig)
+    fit!(fig, bb; margin = 10)
+    draw!(fig, bb; stroke = :white)
+end
+
+# A mark of radius `r_px` (Cairo pixels); Ipe disk marks have radius 0.6 * size.
+dot!(fig, p, r_px, c; shape = :disk) = draw_point!(
+    fig,
+    p;
+    shape,
+    stroke = rgb(c),
+    fill = rgb(c),
+    size = Symbol(r_px / 2 / 0.6),
 )
-    # Background fill (white)
-    set_source_rgb(cr, 1.0, 1.0, 1.0)
-    Cairo.rectangle(cr, 0, 0, cw, ch)
-    Cairo.fill(cr)
+origin!(fig, side_px) = draw_point!(
+    fig,
+    point(0.0, 0.0);
+    shape = :fsquare,
+    stroke = ORIGIN,
+    fill = ORIGIN,
+    size = Symbol(side_px / 2),
+)
 
-    # Grid lines and axes
-    set_source_rgb(cr, 0.9, 0.9, 0.9)
-    set_line_width(cr, 1.0)
-    for y_grid in 0.0:0.2:1.0
-        x1_p, y1_p = map_plot(0.0, y_grid)
-        x2_p, y2_p = map_plot(2pi, y_grid)
-        Cairo.move_to(cr, x1_p, y1_p)
-        Cairo.line_to(cr, x2_p, y2_p)
-        Cairo.stroke(cr)
+function plane_line!(fig, shape, bb; kwargs...)
+    pts = clip_plane_line(shape, bb)
+    isempty(pts) || draw_segment!(fig, pts[1], pts[2]; kwargs...)
+end
+
+# A circular sector (center, arc, back to center) as a fillable curve polygon.
+function sector(a::CircleArc2F)
+    start = a.center + a.radius * point(cos(a.theta1), sin(a.theta1))
+    stop = a.center + a.radius * point(cos(a.theta2), sin(a.theta2))
+    return CurvePolygon2D([Segment(a.center, start), a, Segment(stop, a.center)])
+end
+
+unit_circle!(fig) = draw!(
+    fig,
+    Circle(point(0.0, 0.0), 1.0);
+    stroke = UNIT_CIRCLE,
+    pen = pen(1.5),
+    dash = :dashed,
+)
+
+function hull_points_page!(fig, g; with_hull, first = false)
+    start_page!(fig, g.bb12; first)
+    with_hull && draw!(fig, g.hull; stroke = :red, pen = pen(2))
+    for p in g.ps
+        dot!(fig, p, 5, (0.0, 0.0, 1.0))
     end
-    for a_grid in 0.0:(pi/2):2pi
-        x1_p, y1_p = map_plot(a_grid, 0.0)
-        x2_p, y2_p = map_plot(a_grid, 1.0)
-        Cairo.move_to(cr, x1_p, y1_p)
-        Cairo.line_to(cr, x2_p, y2_p)
-        Cairo.stroke(cr)
+    origin!(fig, 10)
+end
+
+function polarity_page!(fig, g)
+    start_page!(fig, g.bb3)
+    for pl in g.polar_lines
+        plane_line!(fig, pl, g.bb3; stroke = POLAR_LINE, pen = pen(1))
     end
-
-    # Axes border
-    set_source_rgb(cr, 0.2, 0.2, 0.2)
-    set_line_width(cr, 2.0)
-    Cairo.rectangle(cr, pad, y_tr, plot_w, plot_h)
-    Cairo.stroke(cr)
-
-    # Text Labels on Axes
-    Cairo.select_font_face(cr, "Sans", Cairo.FONT_SLANT_NORMAL, Cairo.FONT_WEIGHT_BOLD)
-    Cairo.set_font_size(cr, 18.0)
-
-    for y_val in 0.0:0.25:1.0
-        x_p, y_p = map_plot(0.0, y_val)
-        Cairo.move_to(cr, x_p - 45, y_p + 6)
-        Cairo.show_text(cr, string(y_val))
+    unit_circle!(fig)
+    draw!(fig, g.hull; stroke = :black, pen = pen(2))
+    origin!(fig, 10)
+    for p in g.polar_pts
+        dot!(fig, p, 6, (0.5, 0.0, 0.5))
     end
+    draw!(fig, g.Q; stroke = GREEN, pen = pen(2))
+end
 
-    for (lbl, a_val) in x_labels
-        x_p, y_p = map_plot(a_val, 0.0)
-        Cairo.move_to(cr, x_p - 15, y_p + 30)
-        Cairo.show_text(cr, lbl)
-    end
-
-    # Axis title
-    Cairo.move_to(cr, cw / 2 - 40, ch - pad + 60)
-    Cairo.show_text(cr, "α (radians)")
-
-    # Draw vertical gray segments between u and v for Page 10 background
-    set_source_rgba(cr, 0.5, 0.5, 0.5, 0.6)
-    set_line_width(cr, 1.2)
-    for i in 1:n_samples
-        a_i = alphas[i]
-        u_i = u_vals[i]
-        v_i = v_vals[i]
-
-        if u_i <= v_i
-            x_p, y_u = map_plot(a_i, u_i)
-            _, y_v = map_plot(a_i, v_i)
-            Cairo.new_path(cr)
-            Cairo.move_to(cr, x_p, y_u)
-            Cairo.line_to(cr, x_p, y_v)
-            Cairo.stroke(cr)
-        else
-            x_p, y_u = map_plot(a_i, u_i)
-            _, y_top = map_plot(a_i, 1.0)
-            Cairo.new_path(cr)
-            Cairo.move_to(cr, x_p, y_u)
-            Cairo.line_to(cr, x_p, y_top)
-            Cairo.stroke(cr)
-
-            _, y_bot = map_plot(a_i, 0.0)
-            _, y_v = map_plot(a_i, v_i)
-            Cairo.new_path(cr)
-            Cairo.move_to(cr, x_p, y_bot)
-            Cairo.line_to(cr, x_p, y_v)
-            Cairo.stroke(cr)
+# Pages 4 and 5: the inverted bisector arcs over the polar construction; page 5
+# adds the full circles inverted from the halved edges' supporting lines.
+function bisector_arcs_page!(fig, g; full_circles)
+    bb = full_circles ? g.bb5 : g.bb4
+    start_page!(fig, bb)
+    layer(fig, "sectors") do f
+        for (i, a) in enumerate(g.inv_bisector_arcs)
+            a isa CircleArc2F || continue
+            draw!(
+                f,
+                sector(a);
+                fill = rgb(edge_color(i, g.n_hull)),
+                fill_opacity = 0.3,
+                stroke = :none,
+            )
         end
     end
+    if full_circles
+        layer(fig, "circles") do f
+            for c in g.inv_circles
+                circle_color = ipe_rgb(0.68, 0.84, 0.96)  # (0.2, 0.6, 0.9) at 40%
+                c isa Circle2F ? draw!(f, c; stroke = circle_color, pen = pen(1.5)) :
+                plane_line!(f, c, bb; stroke = circle_color, pen = pen(1.5))
+            end
+        end
+    end
+    layer(fig, "polarity") do f
+        unit_circle!(f)
+        for pl in g.polar_lines
+            plane_line!(f, pl, bb; stroke = POLAR_LINE, pen = pen(1))
+        end
+        draw!(f, g.Q; stroke = GREEN, pen = pen(2))
+        draw!(f, g.hull; stroke = :black, pen = pen(2))
+    end
+    layer(fig, "arcs") do f
+        for i in 1:g.n_hull
+            c = rgb(edge_color(i, g.n_hull))
+            draw!(f, Segment(g.half_edge(i)...); stroke = c, pen = pen(2.5))
+            dot!(f, g.polar_pts[i], 6, edge_color(i, g.n_hull))
+            draw!(f, g.inv_bisector_arcs[i]; stroke = c, pen = pen(3))
+        end
+        origin!(f, 10)
+    end
+end
 
-    # Plot u_vals (before - Blue)
-    draw_discontinuous_plot(cr, alphas, u_vals, (0.0, 0.3, 0.9))
+# The curve polygon CP (light gray) with the polar polygon Q (white) inside.
+function cp_and_q!(fig, g; q_stroke = true)
+    draw!(fig, g.CP; fill = LIGHT_GRAY, stroke = NAVY, pen = pen(3))
+    draw!(fig, g.Q; fill = :white, stroke = q_stroke ? GREEN : :none, pen = pen(2))
+end
 
-    # Plot v_vals (after - Orange)
-    draw_discontinuous_plot(cr, alphas, v_vals, (0.95, 0.5, 0.0))
+function tangent_page!(fig, g, alpha)
+    start_page!(fig, g.bb5)
+    cp_and_q!(fig, g)
+    origin!(fig, 10)
+    line_tan, _ = tangent_line(g.Q, alpha)
+    q_pt, u_pt, _, v_pt, _ = BasicCompGeometry.tangent_intersections_cp(g.CP, g.Q, alpha)
+    plane_line!(
+        fig,
+        line_tan,
+        g.bb5;
+        stroke = ipe_rgb(0.8, 0.1, 0.8),
+        pen = pen(2),
+        dash = :dashed,
+    )
+    dot!(fig, q_pt, 7, (1.0, 0.0, 0.0))
+    dot!(fig, u_pt, 8, (0.0, 0.3, 0.9))
+    dot!(fig, v_pt, 8, (0.95, 0.5, 0.0))
+    label!(fig, u_pt, raw"u"; offset = (6, -6), anchor = :northwest)
+    label!(fig, v_pt, raw"v"; offset = (6, 6), anchor = :southwest)
+    label!(fig, q_pt, raw"q"; offset = (-6, 6), anchor = :southeast)
+end
 
+# Plot pages: alpha in [0, 2pi] is drawn as x = alpha / 2pi, so the plot is the
+# unit square, fitted with room for the axis labels.
+plot_pt(a, y) = point(a / 2pi, y)
+const PLOT_BOX = BBox(point(0.0, 0.0), point(1.0, 1.0))
+
+function plot_axes!(fig)
+    fit!(fig, PLOT_BOX; margin = 45)
+    layer(fig, "axes") do f
+        for y in 0.0:0.2:1.0
+            draw!(
+                f,
+                Segment(plot_pt(0, y), plot_pt(2pi, y));
+                stroke = LIGHT_GRAY,
+                pen = pen(1),
+            )
+        end
+        for a in 0.0:(pi/2):2pi
+            draw!(
+                f,
+                Segment(plot_pt(a, 0), plot_pt(a, 1));
+                stroke = LIGHT_GRAY,
+                pen = pen(1),
+            )
+        end
+        draw!(f, PLOT_BOX; stroke = ipe_rgb(0.2, 0.2, 0.2), pen = pen(2))
+        for y in 0.0:0.25:1.0
+            label!(f, plot_pt(0, y), string(y); offset = (-5, 0), anchor = :east)
+        end
+        for (lbl, a) in (
+            (raw"0", 0.0),
+            (raw"\pi/2", pi / 2),
+            (raw"\pi", pi),
+            (raw"3\pi/2", 3pi / 2),
+            (raw"2\pi", 2pi),
+        )
+            label!(f, plot_pt(a, 0), lbl; offset = (0, -6), anchor = :north)
+        end
+        label!(
+            f,
+            plot_pt(pi, 0),
+            raw"\alpha \text{ (radians)}";
+            offset = (0, -22),
+            anchor = :north,
+        )
+    end
+end
+
+# A sampled function, broken at its wrap-around jumps.
+function function_plot!(fig, alphas, vals, c)
+    piece = [plot_pt(alphas[1], vals[1])]
+    for i in 2:length(alphas)
+        if abs(vals[i] - vals[i-1]) > 0.5
+            draw!(fig, piece; close = false, stroke = rgb(c), pen = pen(2.5))
+            piece = Point{2,Float64}[]
+        end
+        push!(piece, plot_pt(alphas[i], vals[i]))
+    end
+    draw!(fig, piece; close = false, stroke = rgb(c), pen = pen(2.5))
+end
+
+# Vertical pieces (y_a, y_b) of the interval from y_start up to y_end, wrapping
+# through 1 = 0 when y_start > y_end.
+wrapped(y_start, y_end) =
+    y_start <= y_end ? [(y_start, y_end)] : [(y_start, 1.0), (0.0, y_end)]
+
+function intervals!(fig, alphas, u_vals, v_vals)
+    layer(fig, "intervals") do f
+        for (a, u, v) in zip(alphas, u_vals, v_vals), (ya, yb) in wrapped(u, v)
+            draw!(
+                f,
+                Segment(plot_pt(a, ya), plot_pt(a, yb));
+                stroke = ipe_rgb(0.7, 0.7, 0.7),
+                pen = pen(1.2),
+            )
+        end
+    end
+end
+
+const U_COLOR = (0.0, 0.3, 0.9)
+const V_COLOR = (0.95, 0.5, 0.0)
+
+function plot_page!(fig, s; intervals)
+    new_page!(fig)
+    plot_axes!(fig)
+    if intervals
+        intervals!(fig, s.alphas, s.u_vals, s.v_vals)
+    else
+        function_plot!(fig, s.alphas, s.u_vals, U_COLOR)
+        function_plot!(fig, s.alphas, s.v_vals, V_COLOR)
+    end
+end
+
+# A vertical staircase wall; the part before the self-intersection point is dotted.
+function stair_wall!(fig, x, y_start, y_end, y_int, c)
+    a = mod(x, 2pi)
+    seg!(ya, yb, dash) = draw!(
+        fig,
+        Segment(plot_pt(a, ya), plot_pt(a, yb));
+        stroke = rgb(c),
+        pen = pen(3),
+        dash,
+    )
+    if y_int === nothing
+        foreach(((ya, yb),) -> seg!(ya, yb, :solid), wrapped(y_start, y_end))
+        return
+    end
+    foreach(((ya, yb),) -> seg!(ya, yb, :dotted), wrapped(y_start, y_int))
+    foreach(((ya, yb),) -> seg!(ya, yb, :solid), wrapped(y_int, y_end))
+end
+
+# Pieces (a1, a2) of [x_start, x_end] cut at multiples of 2pi, in [0, 2pi].
+function unwrapped(x_start, x_end)
+    pieces = Tuple{Float64,Float64}[]
+    x = x_start
+    while x < x_end
+        boundary = (floor(x / 2pi) + 1) * 2pi
+        stop = min(x_end, boundary)
+        push!(pieces, (mod(x, 2pi), stop == boundary ? 2pi : mod(stop, 2pi)))
+        x = stop
+    end
+    return pieces
+end
+
+function staircase_page!(fig, s, x1)
+    new_page!(fig)
+    plot_axes!(fig)
+    intervals!(fig, s.alphas, s.u_vals, s.v_vals)
+    function_plot!(fig, s.alphas, s.u_vals, U_COLOR)
+    function_plot!(fig, s.alphas, s.v_vals, V_COLOR)
+
+    v_segs, h_segs, self_pt, f_x1 = staircase(x1, s.alphas, s.u_vals, s.v_vals)
+    layer(fig, "staircase") do f
+        for (i, (x, y_start, y_end)) in enumerate(v_segs)
+            hit = self_pt !== nothing && abs(mod(x - self_pt[1], 2pi)) < 1e-5
+            c = STAIR_COLORS[mod1(i, length(STAIR_COLORS))]
+            stair_wall!(f, x, y_start, y_end, hit ? self_pt[2] : nothing, c)
+        end
+        for (y, x_start, x_end) in h_segs, (a1, a2) in unwrapped(x_start, x_end)
+            draw!(
+                f,
+                Segment(plot_pt(a1, y), plot_pt(a2, y));
+                stroke = ipe_rgb(0.8, 0, 0),
+                pen = pen(3),
+            )
+        end
+        dot!(f, plot_pt(mod(x1, 2pi), f_x1), 6, (0.0, 0.0, 0.0))
+        if self_pt !== nothing
+            p = plot_pt(mod(self_pt[1], 2pi), self_pt[2])
+            draw_point!(
+                f,
+                p;
+                shape = :fdisk,
+                stroke = ipe_rgb(0.2, 0.2, 0),
+                fill = ipe_rgb(1, 0.9, 0),
+                size = Symbol(3.5 / 0.6),
+            )
+        end
+        draw_label!(
+            f,
+            plot_pt(2pi, 0),
+            string(length(v_segs));
+            offset = (8, 0),
+            stroke = ipe_rgb(0.8, 0, 0),
+            size = :LARGE,
+            halign = :left,
+        )
+    end
+    return [
+        (v[1], STAIR_COLORS[mod1(i, length(STAIR_COLORS))]) for (i, v) in enumerate(v_segs)
+    ]
+end
+
+# Tangent lines to Q at the staircase walls, sorted by angle without repeats,
+# and the vertices where consecutive lines meet.
+function tangent_polygon(Q, stair_v_info)
+    sorted = sort(stair_v_info, by = item -> mod(item[1], 2pi))
+    distinct = empty(sorted)
+    for item in sorted
+        if isempty(distinct) || abs(mod(item[1] - distinct[end][1], 2pi)) > 1e-5
+            push!(distinct, item)
+        end
+    end
+    lines = [tangent_line(Q, x)[1] for (x, _) in distinct]
+    m = length(lines)
+    m >= 3 || return distinct, Point{2,Float64}[]
+    return distinct, [line_intersection(lines[j], lines[mod1(j + 1, m)]) for j in 1:m]
+end
+
+function tangent_lines_page!(fig, g, stair_v_info)
+    start_page!(fig, g.bb5)
+    cp_and_q!(fig, g)
+    origin!(fig, 10)
+    for (x, c) in stair_v_info
+        line_tan, q_tan = tangent_line(g.Q, x)
+        plane_line!(fig, line_tan, g.bb5; stroke = rgb(c), pen = pen(2), dash = :dashed)
+        dot!(fig, q_tan, 7, c)
+    end
+end
+
+function tangent_polygon_page!(fig, g, stair_v_info)
+    start_page!(fig, g.bb5)
+    cp_and_q!(fig, g; q_stroke = false)
+    origin!(fig, 10)
+    distinct, corners = tangent_polygon(g.Q, stair_v_info)
+    # Clip to the frame: for some inputs the polygon reaches far outside it.
+    clip_to(fig, g.bb5) do f
+        isempty(corners) ||
+            draw!(f, corners; fill = ipe_rgb(1, 0.9, 0), fill_opacity = 0.3, stroke = :none)
+        draw!(f, g.Q; stroke = GREEN, pen = pen(4))
+        m = length(corners)
+        for j in 1:m
+            draw!(
+                f,
+                Segment(corners[mod1(j - 1, m)], corners[j]);
+                stroke = rgb(distinct[j][2]),
+                pen = pen(3.5),
+            )
+        end
+        foreach(p -> dot!(f, p, 6, (0.2, 0.2, 0.2)), corners)
+    end
+end
+
+# The polar points of the tangent lines, with disks through the origin.
+function polar_disks_page!(fig, g, stair_v_info)
+    polar_of(x) = polar(tangent_line(g.Q, x)[1])
+    bb = BBox(g.ps) + 0.2
+    bound!(bb, point(0.0, 0.0))
+    for (x, _) in stair_v_info
+        p = polar_of(x)
+        r = point(norm(p), norm(p))
+        bound!(bb, p + r)
+        bound!(bb, p - r)
+    end
+    start_page!(fig, bb + 0.2)
+    draw!(fig, g.hull; fill = ipe_rgb(0.85, 0.85, 0.85), stroke = :none)
+    for (x, c) in stair_v_info
+        p = polar_of(x)
+        draw!(
+            fig,
+            Circle(p, norm(p));
+            fill = rgb(c),
+            fill_opacity = 0.2,
+            stroke = rgb(c),
+            pen = pen(1.5),
+        )
+    end
+    draw!(fig, g.hull; stroke = :black, pen = pen(2))
+    foreach(((x, c),) -> dot!(fig, polar_of(x), 7, c), stair_v_info)
+    if !isempty(stair_v_info)
+        x1, c1 = stair_v_info[1]
+        draw_point!(
+            fig,
+            polar_of(x1);
+            shape = :circle,
+            stroke = rgb(c1),
+            fill = :none,
+            size = Symbol(8 / 0.6),
+        )
+    end
+    origin!(fig, 20)
+end
+
+"""
+    generate_bisectory_figure(name, ps)
+
+Write the 13-page figure for point set `ps` as `output/<name>.ipe` (editable),
+`output/<name>.pdf`, and `output/<name>-1.svg` ... `output/<name>-13.svg`, all
+from one IpeDraw program.
+"""
+function generate_bisectory_figure(name::String, ps::PntSeq{2,Float64})
+    g = bisectory_geometry(ps)
+    alphas = range(0.0, 2pi, length = 800)
+    samples = (;
+        alphas,
+        u_vals = [before_tangent_to_polygon(g.CP, g.Q, a) for a in alphas],
+        v_vals = [after_tangent_to_polygon(g.CP, g.Q, a) for a in alphas],
+    )
+    out = example_output(name)
+    figure(out * ".pdf"; svg = true, width = IPE_SIDE, height = IPE_SIDE) do fig
+        hull_points_page!(fig, g; with_hull = false, first = true)  # 1: points and origin
+        hull_points_page!(fig, g; with_hull = true)                 # 2: convex hull
+        polarity_page!(fig, g)                                      # 3: polar points and lines
+        bisector_arcs_page!(fig, g; full_circles = false)           # 4: inverted bisector arcs
+        bisector_arcs_page!(fig, g; full_circles = true)            # 5: + inverted circles
+        start_page!(fig, g.bb5)                                     # 6: CP around Q
+        cp_and_q!(fig, g)
+        tangent_page!(fig, g, 2pi * rand())                         # 7: tangent, u, v
+        plot_page!(fig, samples; intervals = false)                 # 8: u and v over alpha
+        plot_page!(fig, samples; intervals = true)                  # 9: intervals [u, v]
+        stair_v_info = staircase_page!(fig, samples, 2pi * rand())  # 10: staircase
+        tangent_lines_page!(fig, g, stair_v_info)                   # 11: tangents at walls
+        tangent_polygon_page!(fig, g, stair_v_info)                 # 12: their polygon
+        polar_disks_page!(fig, g, stair_v_info)                     # 13: polar disks
+    end
+    println("Output written to ", relpath(out, PROJROOT), ".{ipe,pdf} and -{1..13}.svg")
+end
+
+"""
+    staircase(x1, alphas, u_vals, v_vals)
+
+Run the staircase walk on the sampled tangent functions (`u_vals` below, `v_vals`
+above, sampled at `alphas`), starting at `x1`. Returns the vertical segments
+`(x, y_start, y_end)`, the horizontal segments `(y, x_start, x_end)`, the
+self-intersection point `(x, y)` (or `nothing`), and `f(x1)`.
+"""
+function staircase(x1::Float64, alphas, u_vals, v_vals)
+    n_samples = length(alphas)
     # --- Staircase Algorithm ---
     function eval_fg(x_val)
         rel_x = mod(x_val, 2pi)
@@ -1507,13 +1041,127 @@ function draw_page_10!(
         end
     end
 
+    return stair_v_segments, stair_h_segments, self_intersection_pt, f_x1
+end
+
+# Colors of the staircase's vertical walls, cycled; also used for the tangent
+# lines and disks derived from them.
+const STAIR_COLORS = [
+    (0.85, 0.15, 0.15),  # Crimson Red
+    (0.10, 0.45, 0.85),  # Cobalt Blue
+    (0.70, 0.10, 0.70),  # Purple
+    (0.95, 0.50, 0.00),  # Amber / Orange
+]
+
+function draw_page_10!(
+    cr,
+    x1::Float64,
+    cw,
+    ch,
+    pad,
+    plot_w,
+    plot_h,
+    y_tr,
+    alphas,
+    u_vals,
+    v_vals,
+    n_samples,
+    map_plot,
+    draw_discontinuous_plot,
+    x_labels,
+)
+    # Background fill (white)
+    set_source_rgb(cr, 1.0, 1.0, 1.0)
+    Cairo.rectangle(cr, 0, 0, cw, ch)
+    Cairo.fill(cr)
+
+    # Grid lines and axes
+    set_source_rgb(cr, 0.9, 0.9, 0.9)
+    set_line_width(cr, 1.0)
+    for y_grid in 0.0:0.2:1.0
+        x1_p, y1_p = map_plot(0.0, y_grid)
+        x2_p, y2_p = map_plot(2pi, y_grid)
+        Cairo.move_to(cr, x1_p, y1_p)
+        Cairo.line_to(cr, x2_p, y2_p)
+        Cairo.stroke(cr)
+    end
+    for a_grid in 0.0:(pi/2):2pi
+        x1_p, y1_p = map_plot(a_grid, 0.0)
+        x2_p, y2_p = map_plot(a_grid, 1.0)
+        Cairo.move_to(cr, x1_p, y1_p)
+        Cairo.line_to(cr, x2_p, y2_p)
+        Cairo.stroke(cr)
+    end
+
+    # Axes border
+    set_source_rgb(cr, 0.2, 0.2, 0.2)
+    set_line_width(cr, 2.0)
+    Cairo.rectangle(cr, pad, y_tr, plot_w, plot_h)
+    Cairo.stroke(cr)
+
+    # Text Labels on Axes
+    Cairo.select_font_face(cr, "Sans", Cairo.FONT_SLANT_NORMAL, Cairo.FONT_WEIGHT_BOLD)
+    Cairo.set_font_size(cr, 18.0)
+
+    for y_val in 0.0:0.25:1.0
+        x_p, y_p = map_plot(0.0, y_val)
+        Cairo.move_to(cr, x_p - 45, y_p + 6)
+        Cairo.show_text(cr, string(y_val))
+    end
+
+    for (lbl, a_val) in x_labels
+        x_p, y_p = map_plot(a_val, 0.0)
+        Cairo.move_to(cr, x_p - 15, y_p + 30)
+        Cairo.show_text(cr, lbl)
+    end
+
+    # Axis title
+    Cairo.move_to(cr, cw / 2 - 40, ch - pad + 60)
+    Cairo.show_text(cr, "α (radians)")
+
+    # Draw vertical gray segments between u and v for Page 10 background
+    set_source_rgba(cr, 0.5, 0.5, 0.5, 0.6)
+    set_line_width(cr, 1.2)
+    for i in 1:n_samples
+        a_i = alphas[i]
+        u_i = u_vals[i]
+        v_i = v_vals[i]
+
+        if u_i <= v_i
+            x_p, y_u = map_plot(a_i, u_i)
+            _, y_v = map_plot(a_i, v_i)
+            Cairo.new_path(cr)
+            Cairo.move_to(cr, x_p, y_u)
+            Cairo.line_to(cr, x_p, y_v)
+            Cairo.stroke(cr)
+        else
+            x_p, y_u = map_plot(a_i, u_i)
+            _, y_top = map_plot(a_i, 1.0)
+            Cairo.new_path(cr)
+            Cairo.move_to(cr, x_p, y_u)
+            Cairo.line_to(cr, x_p, y_top)
+            Cairo.stroke(cr)
+
+            _, y_bot = map_plot(a_i, 0.0)
+            _, y_v = map_plot(a_i, v_i)
+            Cairo.new_path(cr)
+            Cairo.move_to(cr, x_p, y_bot)
+            Cairo.line_to(cr, x_p, y_v)
+            Cairo.stroke(cr)
+        end
+    end
+
+    # Plot u_vals (before - Blue)
+    draw_discontinuous_plot(cr, alphas, u_vals, (0.0, 0.3, 0.9))
+
+    # Plot v_vals (after - Orange)
+    draw_discontinuous_plot(cr, alphas, v_vals, (0.95, 0.5, 0.0))
+
+    stair_v_segments, stair_h_segments, self_intersection_pt, f_x1 =
+        staircase(x1, alphas, u_vals, v_vals)
+
     # Draw Staircase Vertical Segments in Alternating Colors
-    v_colors = [
-        (0.85, 0.15, 0.15),  # Crimson Red
-        (0.10, 0.45, 0.85),  # Cobalt Blue
-        (0.70, 0.10, 0.70),  # Purple
-        (0.95, 0.50, 0.00),  # Amber / Orange
-    ]
+    v_colors = STAIR_COLORS
 
     set_line_width(cr, 3.0)
 
@@ -2686,12 +2334,12 @@ function print_usage()
 
     print_option(
         "default",
-        "Generate default 13-page PDF output (bisectory_random.pdf) for a random point set.",
+        "Generate the 13-page figure for a random point set: bisectory_random.ipe, .pdf, and -1.svg ... -13.svg.",
         term_w,
     )
     print_option(
         "-all, --all",
-        "Generate all 3 PDF outputs: bisectory_random.pdf (random point set), bisectory_square.pdf (square centered at origin), bisectory_20.pdf (regular 20-gon).",
+        "Generate the figure (Ipe, PDF, SVG) for 3 point sets: bisectory_random (random points), bisectory_square (square centered at origin), bisectory_20 (regular 20-gon).",
         term_w,
     )
     print_option(
@@ -2757,7 +2405,7 @@ function main(args = ARGS)
     ps_random = PntSeq(pts)
 
     if do_default || do_all
-        generate_bisectory_pdf("bisectory_random.pdf", ps_random)
+        generate_bisectory_figure("bisectory_random", ps_random)
     end
 
     if do_all
@@ -2770,12 +2418,12 @@ function main(args = ARGS)
             point(-s_half, s_half),
         ]
         ps_square = PntSeq(sq_pts)
-        generate_bisectory_pdf("bisectory_square.pdf", ps_square)
+        generate_bisectory_figure("bisectory_square", ps_square)
 
         # 3. Regular 20-gon on circle of radius 0.8 centered at origin (bisectory_20.pdf)
         r20_pts = [point(0.8 * cos(2pi * i / 20), 0.8 * sin(2pi * i / 20)) for i in 0:19]
         ps_20 = PntSeq(r20_pts)
-        generate_bisectory_pdf("bisectory_20.pdf", ps_20)
+        generate_bisectory_figure("bisectory_20", ps_20)
     end
 
     # 4. Generate PNG frames and MP4 movie of Page 10 for random points

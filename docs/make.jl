@@ -31,6 +31,8 @@ const ipe_composition = Set(
         :figure,
         :open_ipe,
         :edit_ipe,
+        :new_page!,
+        :page_count,
         :add_preamble!,
         :draw!,
         :mark!,
@@ -45,6 +47,9 @@ const ipe_composition = Set(
         :scale_bar!,
     )
 )
+
+# Example frames live in docs/figs; Documenter serves only docs/src.
+cp(joinpath(@__DIR__, "figs"), joinpath(@__DIR__, "src", "figs"); force = true)
 
 makedocs(
     sitename = "BasicCompGeometry.jl",
@@ -62,6 +67,25 @@ makedocs(
             "Hilbert spaces and virtual points" => "hilbert.md",
             "Vector figures" => "figures.md",
             "Cairo and LaTeX" => "cairo.md",
+        ],
+        "Examples" => [
+            "Overview" => "examples/index.md",
+            "Convex hull figure" => "examples/convex_hull_figure.md",
+            "Disks figure" => "examples/disks_figure.md",
+            "Conceptual Ipe figure" => "examples/ipe_conceptual_figure.md",
+            "Ipe view autocrop" => "examples/ipe_view_autocrop.md",
+            "Polar duality and bisector arcs" => "examples/polar_bisectory.md",
+            "Polygon triangulation" => "examples/polygon_triangulation.md",
+            "Discrete hull of a disk" => "examples/discrete_hull_disk.md",
+            "Longest convex subset" => "examples/longest_convex_subset.md",
+            "Bisector cell of tangent lines" => "examples/bisector_cell.md",
+            "Voronoi cell against the unit square" => "examples/sq_vs_point.md",
+            "Points, grid cells, and Voronoi cells" => "examples/points_and_bins.md",
+            "Prophet Voronoi diagram" => "examples/prophet.md",
+            "Voronoi flower" => "examples/vor_flower.md",
+            "Halfplane arrangement faces and depth" => "examples/draw_halfplanes_arrangement.md",
+            "Random halfplanes depth" => "examples/rand_halfplanes_depth.md",
+            "Diameter on the sphere" => "examples/sphere_diameter.md",
         ],
         "API reference" => [
             "Primitives and transformations" => "reference/primitives.md",

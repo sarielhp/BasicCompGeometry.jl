@@ -116,6 +116,7 @@ end
 @inline _draw_spec(::AbsPntSeq{2}) = (draw_polygon!, Val(POLYGON_STYLE), Val(true))
 @inline _draw_spec(::AbstractVector{<:Point{2}}) =
     (draw_polygon!, Val(POLYGON_STYLE), Val(true))
+@inline _draw_spec(::CurvePolygon2D) = (draw_curve_polygon!, Val(PATH_STYLE), Val(true))
 @inline _draw_spec(::Any) = nothing
 
 function _draw_each!(
@@ -282,6 +283,15 @@ function draw!(
     kwargs...,
 )
     return _dispatch_active(_draw_each!, canvas, objects, style, (; kwargs...))
+end
+
+function draw!(
+    canvas::IpeCanvas,
+    cp::CurvePolygon2D;
+    style::Union{Style,Nothing} = nothing,
+    kwargs...,
+)
+    return _dispatch_active(_draw_one!, canvas, cp, style, (; kwargs...))
 end
 
 """Draw one point or a collection of points as fixed-size page marks."""

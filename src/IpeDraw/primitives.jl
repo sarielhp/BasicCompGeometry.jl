@@ -5,7 +5,9 @@
 """
     draw_point!(canvas, p; stroke=:black, fill=:black, size=:normal, shape=:disk)
 
-Draw a point as an Ipe symbol mark (e.g. `mark/disk(sx)`).
+Draw a point as an Ipe symbol mark (e.g. `mark/disk(sx)`). `shape` is `:disk`,
+`:circle`, or `:box`, or, with the default stylesheet, `:fdisk` and `:fsquare`
+(filled with `fill` and outlined with `stroke`), `:square`, or `:cross`.
 """
 function draw_point!(
     canvas::IpeCanvas,
@@ -16,12 +18,20 @@ function draw_point!(
     shape::Symbol = :disk,
 )
     pt = _apply_tf(canvas, p)
-    mark_name =
-        shape == :disk ? "mark/disk(sx)" :
-        (shape == :circle ? "mark/circle(sx)" : "mark/box(sx)")
+    mark_name = _mark_name(shape)
     xml = "<use layer=\"$(canvas.active_layer)\" name=\"$mark_name\" pos=\"$(_pt_str(pt))\" size=\"$size\"$(_fmt_attr("stroke", stroke))$(_fmt_attr("fill", fill))/>"
     push!(canvas.elements, xml)
     return canvas
+end
+
+function _mark_name(shape::Symbol)
+    shape == :disk && return "mark/disk(sx)"
+    shape == :circle && return "mark/circle(sx)"
+    shape == :fdisk && return "mark/fdisk(sfx)"
+    shape == :fsquare && return "mark/fsquare(sfx)"
+    shape == :square && return "mark/square(sx)"
+    shape == :cross && return "mark/cross(sx)"
+    return "mark/box(sx)"
 end
 
 draw_point!(canvas::IpeCanvas, x::Real, y::Real; kwargs...) =
@@ -531,7 +541,54 @@ function _append_subpath!(buf::IO, canvas::IpeCanvas, poly::AbsPntSeq{2})
 end
 
 """
-    ipe_group(f::Function, canvas::IpeCanvas; matrix=nothing, opacity=nothing, clip=nothing)
+    draw_curve_polygon!(canvas, cp::CurvePolygon2D; stroke=:black, fill=:none, pen=:normal, dash=:solid, opacity=nothing)
+
+Draw a closed curve polygon as one Ipe path, with exact circular arcs, so it can
+be filled. Its curves must be segments and circular arcs (counterclockwise from
+`theta1` to `theta2`), each starting where the previous one ends.
+"""
+function draw_curve_polygon!(canvas::IpeCanvas, cp::CurvePolygon2D; kwargs...)
+    isempty(cp.curves) && return canvas
+    buf = IOBuffer(; sizehint = 96 + 64 * length(cp.curves))
+    _write_path_attrs!(buf, canvas; kwargs...)
+    _write_pt!(buf, _apply_tf(canvas, _curve_start(cp.curves[1])))
+    write(buf, " m\n")
+    for curve in cp.curves
+        _append_curve!(buf, canvas, curve)
+    end
+    write(buf, "h\n</path>")
+    push!(canvas.elements, String(take!(buf)))
+    return canvas
+end
+
+_curve_start(s::Segment{2}) = s.p
+_curve_start(a::CircleArc) = a.center + a.radius * Point(cos(a.theta1), sin(a.theta1))
+_curve_start(c) = throw(
+    ArgumentError(
+        "curve polygons may contain only segments and circular arcs, got $(typeof(c))",
+    ),
+)
+
+function _append_curve!(buf::IO, canvas::IpeCanvas, s::Segment{2})
+    _write_pt!(buf, _apply_tf(canvas, s.q))
+    write(buf, " l\n")
+end
+
+function _append_curve!(buf::IO, canvas::IpeCanvas, a::CircleArc)
+    c = _apply_tf(canvas, a.center)
+    r = _apply_length(canvas, a.radius)
+    flip = canvas.viewport !== nothing && canvas.viewport.flip_y
+    stop = _apply_tf(canvas, a.center + a.radius * Point(cos(a.theta2), sin(a.theta2)))
+    @printf(buf, "%.3f 0 0 %.3f %.3f %.3f ", r, flip ? -r : r, c.x, c.y)
+    _write_pt!(buf, stop)
+    write(buf, " a\n")
+end
+
+_append_curve!(::IO, ::IpeCanvas, c) = _curve_start(c)
+
+"""
+    ipe_group(f::Function, canvas::IpeCanvas;
+ matrix=nothing, opacity=nothing, clip=nothing)
 
 Group elements emitted inside function `f(canvas)` under an Ipe `<group>` tag,
 optionally applying an affine matrix, opacity, or Ipe path clip.

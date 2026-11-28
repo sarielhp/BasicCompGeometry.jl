@@ -8,7 +8,7 @@ and provides high-level helpers for algorithmic and conceptual diagrams.
 module IpeDraw
 
 using ..BasicCompGeometry
-import ..BasicCompGeometry: cardin
+import ..BasicCompGeometry: cardin, CurvePolygon2D
 using Printf
 
 export IpeCanvas, Viewport, PageBox, Style, Theme, publication_theme
@@ -18,7 +18,8 @@ export draw_circle!, draw_arc!, draw_ellipse!, draw_elliptic_arc!
 export draw_bezier!, draw_spline!, draw_bspline!, draw_polygon_with_holes!, ipe_group
 export draw_bar!, draw_span!, draw_dimension!, draw_arrow!, draw_curved_arrow!
 export draw_label!, set_layer!, add_layer!, add_view!, setup_transform!
-export save_ipe, compile_pdf, save_figure_tex, export_figure
+export save_ipe, compile_pdf, compile_svg, save_figure_tex, export_figure
+export new_page!, page_count, draw_curve_polygon!, ipe_rgb, ipe_pen
 export draw!, mark!, label!, layer, with_style, fit!, page_space, inset, clip_to
 export legend!, scale_bar!
 
@@ -88,9 +89,34 @@ function publication_theme()
 end
 
 """
+    ipe_rgb(r, g, b) -> Symbol
+
+An absolute Ipe color with components in `[0, 1]`, usable wherever a named color
+is accepted (`stroke`, `fill`), e.g. `draw!(c, poly; fill=ipe_rgb(1, 0.9, 0))`.
+"""
+function ipe_rgb(r::Real, g::Real, b::Real)
+    all(0 <= v <= 1 for v in (r, g, b)) ||
+        throw(ArgumentError("color components must lie in [0, 1]"))
+    return Symbol(@sprintf("%.3g %.3g %.3g", r, g, b))
+end
+ipe_rgb(rgb::NTuple{3,Real}) = ipe_rgb(rgb...)
+
+"""
+    ipe_pen(width) -> Symbol
+
+An absolute Ipe pen width in points, usable wherever a named pen is accepted.
+"""
+function ipe_pen(width::Real)
+    width >= 0 || throw(ArgumentError("pen width must be nonnegative"))
+    return Symbol(@sprintf("%.3g", width))
+end
+
+"""
     IpeCanvas
 
 A canvas holding geometry, layers, stylesheets, and metadata to be emitted as an Ipe 7 XML document.
+Drawing goes to the current page; `new_page!` finishes it and starts another, so one
+canvas can hold a multi-page document.
 """
 mutable struct IpeCanvas
     width::Float64
@@ -105,6 +131,8 @@ mutable struct IpeCanvas
     elements::Vector{String}
     viewport::Union{Nothing,Viewport}
     active_style::Style
+    default_layer::String
+    finished_pages::Vector{String}
 
     function IpeCanvas(;
         width::Real = 576.0,
@@ -129,6 +157,8 @@ mutable struct IpeCanvas
             String[],
             nothing,
             Style(),
+            layer,
+            String[],
         )
     end
 end

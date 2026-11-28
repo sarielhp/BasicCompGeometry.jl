@@ -66,9 +66,9 @@
   stdout: ['Computed area']
 - name: polar_bisectory
   program: polar_bisectory.jl
-  purpose: Draw polar bisectors, tangent functions, and staircase constructions for three site sets.
+  purpose: Draw polar bisectors, tangent functions, and staircase constructions for three site sets, as one IpeDraw document written to Ipe, PDF, and per-page SVG.
   args: ['--all']
-  files: {bisectory_random.pdf: 13, bisectory_square.pdf: 13, bisectory_20.pdf: 13}
+  files: {bisectory_random.pdf: 13, bisectory_random.ipe: null, bisectory_random-1.svg: null, bisectory_random-13.svg: null, bisectory_square.pdf: 13, bisectory_square.ipe: null, bisectory_square-1.svg: null, bisectory_square-13.svg: null, bisectory_20.pdf: 13, bisectory_20.ipe: null, bisectory_20-1.svg: null, bisectory_20-13.svg: null}
 - name: prophet_prefix
   program: prophet.jl
   purpose: Draw prefix Voronoi diagrams in PDF and an SVG-backed HTML presentation.

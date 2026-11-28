@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- IpeDraw multi-page documents: `new_page!(canvas)` finishes the current Ipe page and starts an empty one (a fresh layer, no views, no world transformation); `page_count` counts the pages. A single-page canvas serializes exactly as before.
+- IpeDraw SVG output: `compile_svg(canvas_or_file, base)` writes one SVG per PDF page (`base-1.svg`, ...; `base.svg` for one page), converted from the PDF with Poppler's `pdftocairo` so each SVG is cropped like its PDF page, including per-view `VIEWBBOX` cropping. `export_figure` accepts `:svg` in `outputs` (the result's new `svg` field lists the files), and `figure` accepts `.svg` targets and `svg = true`, so one call writes the `.ipe`, `.pdf`, and `.svg` versions of a figure.
+- `draw_curve_polygon!` and `draw!` for `CurvePolygon2D`: a closed path of segments and exact circular arcs that can be filled (with `fill_opacity`).
+- `ipe_rgb(r, g, b)` and `ipe_pen(width)`: absolute colors and pen widths usable wherever named ones are accepted.
+- `draw_point!` shapes `:fdisk`, `:fsquare` (filled and outlined), `:square`, and `:cross`.
+- Documentation: an Examples section with one page (description, frame, files) per graphical example.
+
+### Changed
+- `examples/polar_bisectory.jl` draws its 13-page figure once with IpeDraw and writes it as `.ipe`, `.pdf`, and per-page `.svg`; the PDF was previously drawn with Cairo and had no Ipe or SVG version.
+
 ## [0.7.1] - 2026-11-27
 
 ### Added

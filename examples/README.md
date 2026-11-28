@@ -311,7 +311,9 @@ approximation algorithms. Outputs a table of results.
 
 ## `polar_bisectory.jl` — Polar Duality and Bisector Arcs
 
-A comprehensive 10-page PDF (plus animation frames) demonstrating:
+The same 13-page figure written as an editable Ipe file, a PDF, and one SVG per
+page, all from one IpeDraw program (`figure(...; svg=true)` with `new_page!`
+between pages); the Cairo movie modes animate pages 10, 12, and 13. It demonstrates:
 - Convex hull computation
 - Polar duality with respect to the unit circle
 - Bisector inversion arcs (CircleArc from inverted hull edges)
@@ -322,9 +324,8 @@ A comprehensive 10-page PDF (plus animation frames) demonstrating:
 - Staircase algorithm with horizontal ray-shooting
 
 **Outputs:**
-- `output/bisectory_random.pdf`
-- `output/bisectory_square.pdf`
-- `output/bisectory_20.pdf`
+- `output/bisectory_random.{ipe,pdf}` and `output/bisectory_random-1.svg` ... `-13.svg`
+- with `--all`, the same for `bisectory_square` and `bisectory_20`
 - `output/frames/` (200 PNG frames)
 - `output/staircase.mp4`
 

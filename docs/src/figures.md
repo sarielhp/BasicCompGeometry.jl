@@ -63,6 +63,39 @@ and progressive presentation views.
 See the [canvas and composition reference](reference/ipe.md) and the
 [drawing and export reference](reference/ipe-drawing.md).
 
+## Multi-page figures in Ipe, PDF, and SVG
+
+One `figure` block can write a document of several pages. `new_page!` finishes
+the current Ipe page and starts an empty one; each page fits its own world box.
+With `svg=true`, the call also writes one SVG per PDF page, so the editable
+`.ipe` file, the PDF, and the SVGs all come from the same drawing code:
+
+```julia
+figure("output/steps.pdf"; svg=true) do fig
+    fit!(fig, [a, b, c]; margin=10)
+    draw!(fig, [a, b, c])                       # page 1
+    new_page!(fig)
+    fit!(fig, outer; margin=10)
+    draw!(fig, [a, b, c])
+    draw!(fig, outer; stroke=:red)              # page 2
+end
+# output/steps.ipe, output/steps.pdf (2 pages), output/steps-1.svg, output/steps-2.svg
+```
+
+The PDF is compiled from the `.ipe` file with `ipetoipe`, and the SVGs are
+converted from that PDF with Poppler's `pdftocairo`, so every SVG is cropped like
+its PDF page. A page with several views yields one PDF page and one SVG per view,
+in order. A `.svg` target writes only the SVGs, plus the `.ipe` source unless
+`keep_source=false`; `compile_svg` converts an existing canvas or `.ipe` file.
+`page_count` returns the number of pages so far.
+
+Ipe crops each page to its visible objects. To give consecutive pages the same
+extent, draw the page's world box with `stroke=:white` and wrap drawing that may
+leave it in `clip_to`. `draw!` also fills a `CurvePolygon2D` with exact arcs.
+`ipe_rgb(r, g, b)` and `ipe_pen(width)` give exact colors and line widths.
+The [polar bisectory example](examples/polar_bisectory.md) writes a 13-page
+figure this way.
+
 ## Low-level page coordinates
 
 `open_ipe` exposes the page-coordinate drawing interface:

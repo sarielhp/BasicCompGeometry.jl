@@ -3,8 +3,10 @@
 Computational-geometry primitives, spatial data structures, algorithms, and
 vector figures for Julia. Points, segments, and bounding boxes work in arbitrary
 dimensions; matrix-backed point sequences let existing datasets share storage
-with geometry algorithms. The core has a small dependency set, with Cairo and
-LaTeX support provided through optional package extensions.
+with geometry algorithms. The built-in `IpeDraw` backend draws geometric objects
+directly as editable Ipe 7 figures and cropped vector PDFs. The core has a small
+dependency set, with Cairo and LaTeX support provided through optional package
+extensions.
 
 Start with [installation and a first example](getting-started.md), then choose a guide:
 
@@ -17,6 +19,7 @@ Start with [installation and a first example](getting-started.md), then choose a
 | Work with indexed distances and greedy permutations | [Finite metric spaces](metrics.md) |
 | Generate editable Ipe figures and vector PDFs | [Vector figures](figures.md) |
 | Draw with Cairo or add LaTeX annotations | [Cairo and LaTeX](cairo.md) |
+| Run example programs and see their output | [Examples](examples/index.md) |
 
 The API reference in the sidebar lists the default API, the supported `Extras`
 helpers, and the public operations in feature submodules. See the

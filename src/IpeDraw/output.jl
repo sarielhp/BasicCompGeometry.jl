@@ -92,6 +92,57 @@ h
 <layout paper="576 504" origin="0 0" frame="576 504" crop="yes"/>
 </ipestyle>"""
 
+# Serialize the current page (layers, views, elements) as one `<page>` element.
+function _page_xml(canvas::IpeCanvas)
+    buf = IOBuffer()
+    println(buf, "<page>")
+    for layer in canvas.layers
+        println(buf, "<layer name=\"$layer\"/>")
+    end
+    if isempty(canvas.views)
+        println(
+            buf,
+            "<view layers=\"$(join(canvas.layers, " "))\" active=\"$(canvas.active_layer)\"/>",
+        )
+    else
+        for v in canvas.views
+            println(buf, v)
+        end
+    end
+    for elem in canvas.elements
+        println(buf, elem)
+    end
+    println(buf, "</page>")
+    return String(take!(buf))
+end
+
+"""
+    new_page!(canvas; layer=nothing)
+
+Finish the current page and start an empty one, producing a multi-page Ipe
+document; each page becomes at least one PDF page. The new page starts with a
+single layer (`layer`, by default the canvas's initial layer), no views, no
+elements, and no world transformation: call `fit!` or `setup_transform!` again.
+Paper size, preamble, stylesheet, and the active style carry over.
+"""
+function new_page!(canvas::IpeCanvas; layer::Union{AbstractString,Nothing} = nothing)
+    push!(canvas.finished_pages, _page_xml(canvas))
+    name = layer === nothing ? canvas.default_layer : String(layer)
+    canvas.layers = [name]
+    canvas.active_layer = name
+    canvas.views = String[]
+    canvas.elements = String[]
+    canvas.viewport = nothing
+    return canvas
+end
+
+"""
+    page_count(canvas)
+
+Number of Ipe pages in `canvas`, including the current one.
+"""
+page_count(canvas::IpeCanvas) = length(canvas.finished_pages) + 1
+
 """
     to_xml(canvas)
 
@@ -137,27 +188,8 @@ function to_xml(canvas::IpeCanvas)
         template = replace(template, r"<preamble>.*?</preamble>"s => preamble_xml)
     end
 
-    # 4. Build Page Content
-    buf = IOBuffer()
-    println(buf, "<page>")
-    for layer in canvas.layers
-        println(buf, "<layer name=\"$layer\"/>")
-    end
-    if isempty(canvas.views)
-        println(
-            buf,
-            "<view layers=\"$(join(canvas.layers, " "))\" active=\"$(canvas.active_layer)\"/>",
-        )
-    else
-        for v in canvas.views
-            println(buf, v)
-        end
-    end
-    for elem in canvas.elements
-        println(buf, elem)
-    end
-    println(buf, "</page>")
-    page_xml = String(take!(buf))
+    # 4. Build page content: finished pages, then the current one
+    page_xml = join(canvas.finished_pages) * _page_xml(canvas)
 
     # Replace <page>...</page> block using a function to avoid backslash escape issues
     result = replace(template, r"<page>.*?</page>"s => (m -> page_xml))
@@ -206,6 +238,57 @@ function compile_pdf(
     run(`ipetoipe -pdf $ipe_file $output_pdf`).exitcode == 0
 end
 
+# Number of views of each page of an Ipe XML document (a page without
+# explicit views has one).
+function _views_per_page(xml::AbstractString)
+    return [max(1, count("<view ", m.match)) for m in eachmatch(r"<page\b.*?</page>"s, xml)]
+end
+
+"""
+    compile_svg(canvas_or_file, base_path; pdf=nothing) -> Vector{String}
+
+Write one SVG per PDF page of the figure (every view of every page, in order).
+A one-page figure writes `<base_path>.svg`; otherwise the files are
+`<base_path>-1.svg`, `<base_path>-2.svg`, and so on. The SVGs are converted
+from the PDF with `pdftocairo -svg`, so each matches its PDF page, including
+per-view cropping. `pdf` names an already compiled PDF of the same document;
+otherwise a temporary one is made with `ipetoipe`. Returns the written paths, or
+an empty vector (with a warning) when a required tool is not on `PATH`.
+"""
+function compile_svg(
+    ipe_file::String,
+    base_path::String = replace(ipe_file, r"\.ipe$" => "");
+    pdf::Union{String,Nothing} = nothing,
+)
+    if Sys.which("pdftocairo") === nothing
+        @warn "pdftocairo command not found in PATH. Please install Poppler to render SVG figures."
+        return String[]
+    end
+    pdf_file = pdf === nothing ? tempname() * ".pdf" : pdf  # tmp-exempt: library scratch, removed below
+    pdf === nothing && !compile_pdf(ipe_file, pdf_file) && return String[]
+    mkpath(dirname(abspath(base_path)))
+    n = sum(_views_per_page(read(ipe_file, String)))
+    paths = [n == 1 ? base_path * ".svg" : "$(base_path)-$(k).svg" for k in 1:n]
+    try
+        for (k, out) in enumerate(paths)
+            run(`pdftocairo -svg -f $k -l $k $pdf_file $out`)
+        end
+    finally
+        pdf === nothing && rm(pdf_file; force = true)
+    end
+    return paths
+end
+
+function compile_svg(canvas::IpeCanvas, base_path::String)
+    ipe_temp = tempname() * ".ipe"  # tmp-exempt: library scratch in the caller's process; Julia removes it at exit
+    save_ipe(canvas, ipe_temp)
+    try
+        return compile_svg(ipe_temp, base_path)
+    finally
+        rm(ipe_temp; force = true)
+    end
+end
+
 """
     save_figure_tex(filename; figure_name, caption="", label="")
 
@@ -233,8 +316,10 @@ end
 """
     export_figure(canvas, base_path; caption="", label="")
 
-Export all three companion artifacts in one call:
-`<base_path>.ipe`, `<base_path>.pdf`, and `<base_path>_fig.tex`.
+Export the companion artifacts in one call: `<base_path>.ipe`, `<base_path>.pdf`,
+and `<base_path>_fig.tex` by default. Add `:svg` to `outputs` to also render
+SVG files with [`compile_svg`](@ref) (one per PDF page); the `svg` field of the
+result is then the vector of written paths.
 """
 function export_figure(
     canvas::IpeCanvas,
@@ -244,16 +329,20 @@ function export_figure(
     outputs = (:ipe, :pdf, :tex),
 )
     requested = Set(Symbol.(outputs isa Symbol ? (outputs,) : outputs))
-    all(output in (:ipe, :pdf, :tex) for output in requested) ||
-        throw(ArgumentError("outputs may contain only :ipe, :pdf, and :tex"))
+    all(output in (:ipe, :pdf, :svg, :tex) for output in requested) ||
+        throw(ArgumentError("outputs may contain only :ipe, :pdf, :svg, and :tex"))
     ipe_path = base_path * ".ipe"
     pdf_path = base_path * ".pdf"
     tex_path = base_path * "_fig.tex"
 
-    if :ipe in requested || :pdf in requested
+    if :ipe in requested || :pdf in requested || :svg in requested
         save_ipe(canvas, ipe_path)
     end
     compiled = :pdf in requested ? compile_pdf(ipe_path, pdf_path) : true
+    pdf_ready = compiled && :pdf in requested
+    svg_paths =
+        :svg in requested ?
+        compile_svg(ipe_path, base_path; pdf = pdf_ready ? pdf_path : nothing) : nothing
     :tex in requested && save_figure_tex(
         tex_path;
         figure_name = basename(base_path),
@@ -271,6 +360,7 @@ function export_figure(
         ipe = :ipe in requested ? ipe_path : nothing,
         pdf = :pdf in requested ? pdf_path : nothing,
         tex = :tex in requested ? tex_path : nothing,
+        svg = svg_paths,
     )
 end
 
@@ -313,34 +403,36 @@ function open_ipe(
 end
 
 """
-    figure(f, path; keep_source=true, source=:ipe, preview=false, kwargs...)
+    figure(f, path; keep_source=true, svg=false, source=:ipe, preview=false, kwargs...)
 
 Generate a figure from geometry. A `.pdf` target is rendered through Ipe so that
-geometry and LaTeX labels remain vector content. The editable `.ipe` source is
-retained by default.
+geometry and LaTeX labels remain vector content. A `.svg` target is rendered
+as one SVG per PDF page (see [`compile_svg`](@ref)). The editable
+`.ipe` source is retained by default. `svg=true` adds SVG output to a `.pdf`
+target, so one call writes the `.ipe`, `.pdf`, and `.svg` versions of the same
+(possibly multi-page, see [`new_page!`](@ref)) figure.
 Set `preview=true` to retain and open the editable source after generation.
 """
 function figure(
     f::Function,
     path::String;
     keep_source::Bool = true,
+    svg::Bool = false,
     source::Symbol = :ipe,
     preview::Bool = false,
     kwargs...,
 )
     source == :ipe || throw(ArgumentError("the only supported figure source is :ipe"))
     base, extension = splitext(path)
-    if isempty(extension)
-        base = path
-        outputs = keep_source || preview ? (:ipe, :pdf) : (:pdf,)
-    elseif extension == ".pdf"
-        outputs = keep_source || preview ? (:ipe, :pdf) : (:pdf,)
-    elseif extension == ".ipe"
-        outputs = (:ipe,)
-    else
-        throw(ArgumentError("figure target must have extension .pdf or .ipe"))
-    end
-    return open_ipe(f, base; outputs = outputs, preview = preview, kwargs...)
+    isempty(extension) && (base = path; extension = ".pdf")
+    extension in (".pdf", ".ipe", ".svg") ||
+        throw(ArgumentError("figure target must have extension .pdf, .ipe, or .svg"))
+    keep = keep_source || preview || extension == ".ipe"
+    outputs = Symbol[]
+    keep && push!(outputs, :ipe)
+    extension == ".pdf" && push!(outputs, :pdf)
+    (svg || extension == ".svg") && push!(outputs, :svg)
+    return open_ipe(f, base; outputs = Tuple(outputs), preview = preview, kwargs...)
 end
 
 """

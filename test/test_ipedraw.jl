@@ -469,3 +469,124 @@ end
     @test ID._escape_ipe_xml("plain text") == "plain text"
     @test_throws ArgumentError draw_label!(canvas, 0.0, 0.0, "x"; anchor = :invalid_anchor)
 end
+
+@testset "IpeDraw multi-page documents" begin
+    ID = BasicCompGeometry.IpeDraw
+    canvas = IpeCanvas(width = 200.0, height = 100.0, layer = "base")
+    @test page_count(canvas) == 1
+    fit!(canvas, [Point(0.0, 0.0), Point(1.0, 1.0)])
+    draw!(canvas, Segment(Point(0.0, 0.0), Point(1.0, 1.0)))
+    set_layer!(canvas, "extra")
+    @test new_page!(canvas) === canvas
+    @test page_count(canvas) == 2
+    @test canvas.layers == ["base"] && canvas.active_layer == "base"
+    @test isempty(canvas.elements) && isempty(canvas.views)
+    @test canvas.viewport === nothing
+    layer(canvas, "a") do c
+        draw_point!(c, 10.0, 10.0)
+    end
+    add_view!(canvas, ["a"])
+    add_view!(canvas, ["base", "a"]; autocrop = true)
+    new_page!(canvas; layer = "third")
+    @test canvas.layers == ["third"]
+    @test page_count(canvas) == 3
+
+    xml = ID.to_xml(canvas)
+    @test count("<page>", xml) == 3
+    @test count("</page>", xml) == 3
+    @test occursin("<layer name=\"extra\"/>", xml)  # kept on the first page
+    @test ID._views_per_page(xml) == [1, 2, 1]
+    @test ID._views_per_page("<page>\n</page>") == [1]
+
+    # A single-page canvas serializes exactly as before new_page! existed.
+    single = IpeCanvas(width = 50.0, height = 40.0)
+    draw_point!(single, 1.0, 2.0)
+    @test count("<page>", ID.to_xml(single)) == 1
+
+    @test_throws ArgumentError figure(_ -> nothing, "out.png")
+
+    if get(ENV, "BCG_TEST_EXTERNAL_TOOLS", "false") == "true"
+        dir = mktempdir()
+        res = figure(
+            joinpath(dir, "multi.pdf");
+            svg = true,
+            width = 200.0,
+            height = 100.0,
+        ) do fig
+            draw_point!(fig, 10.0, 10.0)
+            new_page!(fig)
+            layer(fig, "a") do f
+                draw_box!(f, 10.0, 10.0, 30.0, 30.0)
+            end
+            layer(fig, "b") do f
+                draw_box!(f, 100.0, 10.0, 180.0, 90.0)
+            end
+            add_view!(fig, ["a"]; autocrop = true)
+            add_view!(fig, ["a", "b"]; autocrop = true)
+        end
+        @test isfile(res.ipe) && isfile(res.pdf)
+        @test length(res.svg) == 3 && all(isfile, res.svg)
+        @test res.svg[1] == joinpath(dir, "multi-1.svg")
+        # Per-view cropping carries over: the first view of page 2 is the small box.
+        @test occursin(r"<svg[^>]*width=\"2\d(\.\d+)?pt\"", read(res.svg[2], String))
+        one = figure(joinpath(dir, "one.svg"); keep_source = false) do fig
+            draw_point!(fig, 10.0, 10.0)
+        end
+        @test one.svg == [joinpath(dir, "one.svg")] && one.ipe === nothing
+        @test !isfile(joinpath(dir, "one.ipe"))
+    end
+end
+
+@testset "IpeDraw curve polygons, absolute colors, filled marks" begin
+    @test ipe_rgb(1, 0.5, 0) == Symbol("1 0.5 0")
+    @test ipe_rgb((0.2, 0.4, 0.6)) == Symbol("0.2 0.4 0.6")
+    @test_throws ArgumentError ipe_rgb(1.5, 0, 0)
+    @test ipe_pen(1.25) == Symbol("1.25")
+    @test_throws ArgumentError ipe_pen(-1)
+
+    canvas = IpeCanvas(width = 100.0, height = 100.0)
+    arc = CircleArc(Point(0.0, 0.0), 1.0, 0.0, pi / 2)
+    cp = CurvePolygon2D([
+        Segment(Point(0.0, 0.0), Point(1.0, 0.0)),
+        arc,
+        Segment(Point(0.0, 1.0), Point(0.0, 0.0)),
+    ])
+    draw!(canvas, cp; fill = ipe_rgb(1, 0.9, 0), stroke = :blue, pen = ipe_pen(2))
+    el = canvas.elements[end]
+    @test occursin("fill=\"1 0.9 0\"", el) && occursin("pen=\"2\"", el)
+    @test occursin("0.000 0.000 m\n1.000 0.000 l\n", el)
+    @test occursin("1.000 0 0 1.000 0.000 0.000 0.000 1.000 a\n", el)
+    @test endswith(el, "0.000 0.000 l\nh\n</path>")
+
+    # Split fill opacity: a filled copy and a stroked copy.
+    n = length(canvas.elements)
+    draw!(canvas, cp; fill = :red, fill_opacity = 0.3)
+    @test length(canvas.elements) == n + 2
+    @test occursin("opacity=\"30%\"", canvas.elements[n+1])
+
+    # A y-flipped viewport reverses the arc's matrix orientation.
+    setup_transform!(
+        canvas,
+        BBox(Point(0.0, 0.0), Point(1.0, 1.0));
+        margin = 0,
+        flip_y = true,
+    )
+    draw_curve_polygon!(canvas, cp)
+    @test occursin(r"100\.000 0 0 -100\.000 ", canvas.elements[end])
+
+    bad =
+        CurvePolygon2D([Parabola(Point(0.0, 1.0), Line(Point(0.0, 0.0), Point(1.0, 0.0)))])
+    @test_throws ArgumentError draw_curve_polygon!(canvas, bad)
+    @test draw_curve_polygon!(canvas, CurvePolygon2D(Segment{2,Float64}[])) === canvas
+
+    for (shape, name) in (
+        :fdisk => "mark/fdisk(sfx)",
+        :fsquare => "mark/fsquare(sfx)",
+        :square => "mark/square(sx)",
+        :cross => "mark/cross(sx)",
+        :box => "mark/box(sx)",
+    )
+        draw_point!(canvas, 0.5, 0.5; shape = shape)
+        @test occursin("name=\"$name\"", canvas.elements[end])
+    end
+end
