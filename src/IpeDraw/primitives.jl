@@ -252,13 +252,13 @@ function draw_arc!(
     attrs = "$(_fmt_attr("stroke", stroke))$(_fmt_attr("pen", pen))$(_fmt_attr("arrow", arrow))$(_fmt_attr("rarrow", rarrow))"
     xml =
         "<path layer=\"$(canvas.active_layer)\"$attrs>\n" * @sprintf(
-            "%.3f 0 0 %.3f %.3f %.3f %.3f %.3f %.3f %.3f arc\n</path>",
+            "%.3f %.3f m\n%.3f 0 0 %.3f %.3f %.3f %.3f %.3f a\n</path>",
+            p1.x,
+            p1.y,
             r,
             direction * r,
             c.x,
             c.y,
-            p1.x,
-            p1.y,
             p2.x,
             p2.y
         )
@@ -339,15 +339,15 @@ function draw_elliptic_arc!(
     attrs = "$(_fmt_attr("stroke", stroke))$(_fmt_attr("pen", pen))$(_fmt_attr("arrow", arrow))$(_fmt_attr("rarrow", rarrow))"
     xml =
         "<path layer=\"$(canvas.active_layer)\"$attrs>\n" * @sprintf(
-            "%.4f %.4f %.4f %.4f %.3f %.3f %.3f %.3f %.3f %.3f arc\n</path>",
+            "%.3f %.3f m\n%.4f %.4f %.4f %.4f %.3f %.3f %.3f %.3f a\n</path>",
+            p1[1],
+            p1[2],
             m11,
             m21,
             m12,
             m22,
             c[1],
             c[2],
-            p1[1],
-            p1[2],
             p2[1],
             p2[2]
         )

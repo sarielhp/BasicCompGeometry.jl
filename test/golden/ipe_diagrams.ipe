@@ -1078,7 +1078,8 @@ h
 77.000 216.500 l
 </path>
 <path layer="main" stroke="black" pen="normal">
-10.800 0 0 -10.800 50.000 230.000 60.800 230.000 45.506 220.180 arc
+60.800 230.000 m
+10.800 0 0 -10.800 50.000 230.000 45.506 220.180 a
 </path>
 <use layer="main" name="mark/disk(sx)" pos="366.667 275.000" size="normal" stroke="black" fill="black"/>
 <path layer="main" stroke="black" fill="white" pen="normal" dash="solid">

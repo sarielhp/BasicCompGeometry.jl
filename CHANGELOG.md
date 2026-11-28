@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- IpeDraw: `draw_arc!` and `draw_elliptic_arc!` (and so `draw!` on a `CircleArc` or `EllipticArc`) wrote a path without a start point (`... arc` instead of `x y m` + `... a`), which Ipe drops: the arcs, and any arrowheads on them, were invisible in Ipe, PDF and SVG output. The golden Ipe files are regenerated; in `examples/polar_bisectory.jl` the inverted bisector arcs of pages 4 and 5 now appear.
+
 ## [0.7.2] - 2026-11-28
 
 ### Added
