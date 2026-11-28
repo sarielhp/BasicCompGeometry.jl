@@ -102,6 +102,7 @@ jobs:
       - name: Run tests with LaTeX and Ipe integration
         env:
           BCG_TEST_EXTERNAL_TOOLS: 'true'
+          BCG_TEST_BROWSER: 'false'
           IPELATEXDIR: ${{ runner.temp }}/ipe-latex
           TEXMFCACHE: ${{ runner.temp }}/texmf-cache
           TEXMFVAR: ${{ runner.temp }}/texmf-var

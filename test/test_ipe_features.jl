@@ -1202,9 +1202,28 @@ function movie_canvas()
     return c
 end
 
+# The frames of a movie also export as an Ipe document and its PDF.
+function run_movie_export_test()
+    dir = mktempdir()
+    r = movie(joinpath(dir, "m.html"); outputs = (:html, :ipe, :pdf)) do c
+        fit!(c, BBox(point(0.0, 0.0), point(1.0, 1.0)); margin = 5)
+        for k in 1:3
+            k > 1 && new_frame!(c)
+            draw!(c, Segment(point(0.0, 0.0), point(1.0, k / 3)))
+            label!(c, point(0.5, 0.5), "\\frac{$k}{3}")
+        end
+    end
+    @test r.frames == 3 && isfile(r.html) && isfile(r.pdf)
+    @test count("<page", read(r.ipe, String)) == 3
+end
+
+# Browser checks need chromium; BCG_TEST_BROWSER=false skips them (their pixel
+# thresholds are calibrated for a local chromium, not for CI browsers).
 function run_movie_tests()
     exe = chromium()
     exe === nothing && return @info "Skipping browser movie tests (no chromium)"
+    get(ENV, "BCG_TEST_BROWSER", "true") == "false" &&
+        return @info "Skipping browser movie tests (BCG_TEST_BROWSER=false)"
     dir = mktempdir()
     md = encode_movie(movie_canvas(); fps = 1)
     @test length(md.durations) == 4
@@ -1268,6 +1287,7 @@ end # module IpeFeatureTest
 if get(ENV, "BCG_TEST_EXTERNAL_TOOLS", "false") == "true"
     @testset "IpeDraw features: Ipe, PDF and SVG vs Cairo reference" begin
         IpeFeatureTest.run_tests()
+        IpeFeatureTest.run_movie_export_test()
         IpeFeatureTest.run_movie_tests()
     end
 else

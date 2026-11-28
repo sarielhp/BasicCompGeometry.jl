@@ -64,8 +64,8 @@ julia --project=examples examples/polar_bisectory.jl movie      # page 10 as SVG
 ```
 
 `movie_12`, `movie_cover`, and `movie_all` animate pages 12 and 13, or all of
-them. All modes need Ipe (`ipetoipe`) and LaTeX; the figure modes also need
-Poppler (`pdftocairo`), which the movies use to cut out the typeset labels.
+them. All modes need Ipe (`ipetoipe`), LaTeX, and Poppler (`pdftocairo`); the
+movies use Poppler to cut the labels Ipe typeset out of their pages.
 
 ## Output
 
