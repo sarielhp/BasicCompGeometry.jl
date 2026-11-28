@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.7.2] - 2026-11-28
 
 ### Added
 - IpeDraw multi-page documents: `new_page!(canvas)` finishes the current Ipe page and starts an empty one (a fresh layer, no views, no world transformation); `page_count` counts the pages. A single-page canvas serializes exactly as before.
@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - `examples/polar_bisectory.jl` draws its 13-page figure once with IpeDraw and writes it as `.ipe`, `.pdf`, and per-page `.svg`; the PDF was previously drawn with Cairo and had no Ipe or SVG version.
+
+### Fixed
+- `examples/polar_bisectory.jl`: the movie modes could loop forever when a staircase step ended exactly on a multiple of 2π (floating-point rounding put the step in the previous period). The example smoke tests now cover the movie modes.
 
 ## [0.7.1] - 2026-11-27
 
