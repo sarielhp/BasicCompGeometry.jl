@@ -313,7 +313,9 @@ approximation algorithms. Outputs a table of results.
 
 The same 13-page figure written as an editable Ipe file, a PDF, and one SVG per
 page, all from one IpeDraw program (`figure(...; svg=true)` with `new_page!`
-between pages); the Cairo movie modes animate pages 10, 12, and 13. It demonstrates:
+between pages). The movie modes animate pages 10, 12, and 13 with the same page
+code, through `IpeDraw.movie`: every frame is an IpeDraw page, written as an animated
+SVG and a self-contained HTML player (play, pause, step, scrub, speed). It demonstrates:
 - Convex hull computation
 - Polar duality with respect to the unit circle
 - Bisector inversion arcs (CircleArc from inverted hull edges)
@@ -326,8 +328,10 @@ between pages); the Cairo movie modes animate pages 10, 12, and 13. It demonstra
 **Outputs:**
 - `output/bisectory_random.{ipe,pdf}` and `output/bisectory_random-1.svg` ... `-13.svg`
 - with `--all`, the same for `bisectory_square` and `bisectory_20`
-- `output/frames/` (200 PNG frames)
-- `output/staircase.mp4`
+- `movie`, `movie_12`, `movie_cover`, `movie_all`: `output/staircase.{svg,html}`,
+  `output/staircase_12.*`, `output/staircase_cover.*`, `output/staircase_all.*`
+  (200 frames each; `movie_all` has 1000 frames in five parts, two panels side by side
+  in the middle parts)
 
 ---
 

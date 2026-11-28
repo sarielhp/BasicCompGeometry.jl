@@ -2,6 +2,7 @@
 # frozen_string_literal: true
 
 require 'fileutils'
+require 'json'
 require 'minitest/autorun'
 require 'open3'
 require 'rexml/document'
@@ -73,11 +74,22 @@ class ExampleSmokeTest < Minitest::Test
       assert status.success?, frames
       assert_operator frames.to_i, :>, 1, "Animation has no frames: #{path}"
     when '.html'
-      assert_includes File.read(path), '.svg'
-      slides = Dir.glob(File.join(File.dirname(path), '**', '*.svg'))
-      refute_empty slides
-      slides.each { |slide| assert_equal 'svg', REXML::Document.new(File.read(slide)).root.name }
+      check_html(path)
     end
+  end
+
+  # A movie player embeds its frames as JSON; a slide deck links SVG slides.
+  def check_html(path)
+    html = File.read(path)
+    movie = html[%r{<script type="application/json" id="bcg-movie">(.*?)</script>}m, 1]
+    if movie
+      assert_operator JSON.parse(movie).fetch('durations').size, :>, 1, path
+      return
+    end
+    assert_includes html, '.svg'
+    slides = Dir.glob(File.join(File.dirname(path), '**', '*.svg'))
+    refute_empty slides
+    slides.each { |slide| assert_equal 'svg', REXML::Document.new(File.read(slide)).root.name }
   end
 
   CASES.each do |spec|

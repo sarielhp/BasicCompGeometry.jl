@@ -49,27 +49,31 @@ The pages use the other IpeDraw additions too. `draw!` fills a
 `clip_to` group and clip the drawing. The Ipe file keeps the 13 pages, their
 layers, and the LaTeX labels editable.
 
-The `movie*` modes animate pages 10, 12, and 13 with Cairo PNG frames and
-`ffmpeg`, and are independent of the Ipe document.
+The `movie*` modes animate pages 10, 12, and 13 as the staircase start sweeps
+``[0, 2\pi)``. They call the same page code inside `movie(...)`: each frame is an
+IpeDraw page, and the frames are encoded once as an animated SVG and once as a
+self-contained HTML player. The combined movie places two pages side by side with
+`inset`.
 
 ## Running
 
 ```bash
 julia --project=examples examples/polar_bisectory.jl default    # random points
 julia --project=examples examples/polar_bisectory.jl --all      # + square and regular 20-gon
-julia --project=examples examples/polar_bisectory.jl movie      # MP4 of page 10
+julia --project=examples examples/polar_bisectory.jl movie      # page 10 as SVG/HTML movie
 ```
 
 `movie_12`, `movie_cover`, and `movie_all` animate pages 12 and 13, or all of
-them. The figure modes need Ipe (`ipetoipe`), LaTeX, and Poppler (`pdftocairo`);
-the movie modes need `ffmpeg`.
+them. All modes need Ipe (`ipetoipe`) and LaTeX; the figure modes also need
+Poppler (`pdftocairo`), which the movies use to cut out the typeset labels.
 
 ## Output
 
 - `output/bisectory_random.ipe`, `.pdf` (13 pages), and
   `output/bisectory_random-1.svg` to `-13.svg`.
 - With `--all`, the same for `bisectory_square` and `bisectory_20`.
-- Movie modes: `output/frames/` and `output/staircase*.mp4`.
+- Movie modes: `output/staircase.svg` and `.html`, and likewise
+  `staircase_12`, `staircase_cover`, and `staircase_all`.
 
 ## Files
 
