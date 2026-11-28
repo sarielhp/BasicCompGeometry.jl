@@ -60,8 +60,8 @@ end
 # The `<defs>` content and the drawing of a label page, without the page frame.
 function _label_page_parts(raw::String)
     defs_m = match(r"<defs>(.*)</defs>"s, raw)
-    defs = defs_m === nothing ? "" : String(defs_m[1])
-    body_start = defs_m === nothing ? match(r"<svg\b[^>]*>", raw) : defs_m
+    defs = defs_m === nothing ? "" : String(_cap(defs_m, 1))
+    body_start = defs_m === nothing ? _must_match(r"<svg\b[^>]*>", raw) : defs_m
     body =
         raw[(body_start.offset+length(body_start.match)):(findlast("</svg>", raw).start-1)]
     frame = match(r"<path\b[^>]*/>", body)
@@ -77,11 +77,11 @@ function _register_glyphs!(w::SvgWriter, defs::String)
     ids = Dict{String,String}()
     glyph_box = Dict{String,_Box}()
     for g in eachmatch(r"<g id=\"(glyph-[^\"]+)\">(.*?)</g>"s, defs)
-        content = strip(g[2])
+        content = strip(_cap(g, 2))
         id = _def_id!(w, "<g id=\"ID\">$content</g>")
-        ids[g[1]] = id
+        ids[_cap(g, 1)] = id
         dm = match(r" d=\"([^\"]*)\"", content)
-        glyph_box[id] = dm === nothing ? _EMPTY_BOX : _d_box(dm[1])
+        glyph_box[id] = dm === nothing ? _EMPTY_BOX : _d_box(_cap(dm, 1))
     end
     rest = replace(defs, r"<g id=\"glyph-[^\"]+\">.*?</g>"s => "")
     return ids, glyph_box, replace(rest, r"^\s*<g>\s*</g>\s*"s => "")
@@ -98,7 +98,10 @@ _relink(s::AbstractString, ids::Dict{String,String}) = replace(
 )
 
 _svg_matrix(t::AbstractString) = Tuple(
-    parse.(Float64, split(match(r"matrix\(([^)]*)\)", t)[1], r"[ ,]+"; keepempty = false)),
+    parse.(
+        Float64,
+        split(_cap(_must_match(r"matrix\(([^)]*)\)", t), 1), r"[ ,]+"; keepempty = false),
+    ),
 )::_Mat
 
 # Ink box of a label page drawing (page SVG coordinates, y down).
@@ -131,7 +134,7 @@ function _cut_label!(w::SvgWriter, raw::String, index::Int)
     ids, glyph_box, rest = _register_glyphs!(w, defs)
     prefix = "$(w.prefix)L$(index)-"
     for m in eachmatch(r"id=\"([^\"]+)\"", rest)
-        ids[m[1]] = prefix * m[1]
+        ids[_cap(m, 1)] = prefix * _cap(m, 1)
     end
     rest = strip(_relink(rest, ids))
     isempty(rest) || push!(w.defs, rest)

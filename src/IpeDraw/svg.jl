@@ -38,8 +38,19 @@ function _fnum(x::Real)
     return rstrip(rstrip(s, '0'), '.')
 end
 
-_xml_attrs(s::AbstractString) =
-    Dict{String,String}(m[1] => m[2] for m in eachmatch(r"([\w:-]+)=\"([^\"]*)\"", s))
+# Capture `k` of a regex match whose pattern always sets it (typed for inference).
+_cap(m::RegexMatch, k::Int) = something(m.captures[k])
+
+# The match of `re` in `s`, which the caller's input format guarantees.
+function _must_match(re::Regex, s::AbstractString)
+    m = match(re, s)
+    m === nothing && throw(ArgumentError("unexpected input: no match for $re"))
+    return m
+end
+
+_xml_attrs(s::AbstractString) = Dict{String,String}(
+    _cap(m, 1) => _cap(m, 2) for m in eachmatch(r"([\w:-]+)=\"([^\"]*)\"", s)
+)
 
 # -----------------------------------------------------------------------------
 # Stylesheet
@@ -82,8 +93,8 @@ end
 function _parse_dash(v::AbstractString)
     m = match(r"\[([^\]]*)\]\s*([-\d.]*)", v)
     m === nothing && throw(ArgumentError("invalid Ipe dash style \"$v\""))
-    offset = isempty(m[2]) ? 0.0 : parse(Float64, m[2])
-    return (_parse_floats(m[1]), offset)
+    offset = isempty(_cap(m, 2)) ? 0.0 : parse(Float64, _cap(m, 2))
+    return (_parse_floats(_cap(m, 1)), offset)
 end
 
 function _add_style_value!(st::IpeStyleSheet, kind::AbstractString, a::Dict{String,String})
@@ -129,10 +140,10 @@ function parse_stylesheet(xml::AbstractString)
     )
     pat = r"<(color|pen|dashstyle|opacity|arrowsize|symbolsize|tiling)\b([^>]*)/>"
     for m in eachmatch(pat, xml)
-        _add_style_value!(st, m[1], _xml_attrs(m[2]))
+        _add_style_value!(st, _cap(m, 1), _xml_attrs(_cap(m, 2)))
     end
     for m in eachmatch(r"<symbol\b([^>]*)>(.*?)</symbol>"s, xml)
-        st.symbols[_xml_attrs(m[1])["name"]] = m[2]
+        st.symbols[_xml_attrs(_cap(m, 1))["name"]] = _cap(m, 2)
     end
     return st
 end
@@ -534,7 +545,10 @@ function _symbol!(e::_Emit, name::String, m::_Mat, subs::Dict{String,String})
     body === nothing && throw(ArgumentError("unknown Ipe symbol \"$name\""))
     box = _EMPTY_BOX
     for el in eachmatch(r"<path\b([^>]*)>(.*?)</path>"s, body)
-        box = _box_union(box, _path!(e, _substitute(_xml_attrs(el[1]), subs), el[2], m))
+        box = _box_union(
+            box,
+            _path!(e, _substitute(_xml_attrs(_cap(el, 1)), subs), _cap(el, 2), m),
+        )
     end
     return box
 end
@@ -617,9 +631,9 @@ const _TAG = r"^<(\w+)([^>]*?)(/?)>"s
 function _split_element(el::AbstractString)
     m = match(_TAG, el)
     m === nothing && throw(ArgumentError("not an Ipe element: $(first(el, 60))"))
-    tag = m[1]
-    body = m[3] == "/" ? "" : el[(length(m.match)+1):(end-length(tag)-3)]
-    return tag, _xml_attrs(m[2]), body
+    tag = _cap(m, 1)
+    body = _cap(m, 3) == "/" ? "" : el[(length(m.match)+1):(end-length(tag)-3)]
+    return tag, _xml_attrs(_cap(m, 2)), body
 end
 
 """
@@ -696,8 +710,8 @@ function svg_page_objects(w::SvgWriter, page::IpePage)
     out = SvgObject[]
     for r in ipe_objects(page.elements)
         tokens = @view page.elements[r]
-        m = match(r" layer=\"([^\"]*)\"", first(match(_TAG, tokens[1]).match, 400))
-        m === nothing || (layer = m[1])
+        m = match(r" layer=\"([^\"]*)\"", first(_must_match(_TAG, tokens[1]).match, 400))
+        m === nothing || (layer = String(_cap(m, 1)))
         io = IOBuffer()
         box = svg_object!(io, w, tokens)
         push!(out, SvgObject(layer, String(take!(io)), box))
@@ -708,7 +722,7 @@ end
 # The layers shown by each view of a page (one view with all layers if none).
 function _view_layers(page::IpePage)
     isempty(page.views) && return [page.layers]
-    return [split(match(r"layers=\"([^\"]*)\"", v)[1]) for v in page.views]
+    return [split(_cap(_must_match(r"layers=\"([^\"]*)\"", v), 1)) for v in page.views]
 end
 
 function _svg_document(w::SvgWriter, body::AbstractString, box)

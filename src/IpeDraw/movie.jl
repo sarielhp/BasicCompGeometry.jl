@@ -425,11 +425,14 @@ function decode_movie(src::AbstractString)
     text = startswith(lstrip(src), "<") ? String(src) : read(src, String)
     if occursin("<metadata id=\"bcg-movie\">", text)
         index = _parse_json(
-            match(r"<metadata id=\"bcg-movie\"><!\[CDATA\[(.*?)\]\]>"s, text)[1],
+            _cap(
+                _must_match(r"<metadata id=\"bcg-movie\"><!\[CDATA\[(.*?)\]\]>"s, text),
+                1,
+            ),
         )
         objects = Dict{Int,String}()
         for m in eachmatch(r"^<g id=\"o(\d+)\"[^>]*>(.*)</g>$"m, text)
-            objects[parse(Int, m[1])] = m[2]
+            objects[parse(Int, _cap(m, 1))] = _cap(m, 2)
         end
     else
         data = match(
@@ -437,7 +440,7 @@ function decode_movie(src::AbstractString)
             text,
         )
         data === nothing && throw(ArgumentError("not a BasicCompGeometry movie"))
-        index = _parse_json(data[1])
+        index = _parse_json(_cap(data, 1))
         objects = Dict(k => String(s) for (k, s) in enumerate(index["objects"]))
     end
     n = length(index["durations"])
