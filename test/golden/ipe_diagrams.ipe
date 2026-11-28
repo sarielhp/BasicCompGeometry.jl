@@ -1039,10 +1039,10 @@ h
 33.333 275.000 l
 h
 </path>
-<group matrix="1.0000 0.0000 0.0000 1.0000 0.003 -0.123" opacity="50%">
+<group matrix="1.0000 0.0000 0.0000 1.0000 0.003 -0.123">
 <use layer="main" name="mark/disk(sx)" pos="116.667 108.333" size="normal" stroke="black" fill="black"/>
 <group>
-<path layer="main" stroke="black" pen="normal" dash="solid">
+<path opacity="50%" stroke-opacity="50%" layer="main" stroke="black" pen="normal" dash="solid">
 33.333 25.000 m
 116.667 108.333 l
 </path>

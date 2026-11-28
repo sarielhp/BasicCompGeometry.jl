@@ -592,6 +592,12 @@ _append_curve!(::IO, ::IpeCanvas, c) = _curve_start(c)
 
 Group elements emitted inside function `f(canvas)` under an Ipe `<group>` tag,
 optionally applying an affine matrix, opacity, or Ipe path clip.
+
+Ipe groups have no opacity of their own, so `opacity` (an opacity name from the
+stylesheet, such as `Symbol("50%")`) is applied to each path and text object in the
+group that does not set one itself: as `opacity` and `stroke-opacity` on paths and
+`opacity` on text. Overlapping members are therefore blended with each other, and
+marks are unaffected.
 """
 function ipe_group(
     f::Function,
@@ -613,15 +619,30 @@ function ipe_group(
             matrix[6]
         )
     end
-    if opacity !== nothing
-        attrs *= " opacity=\"$(opacity)\""
-    end
     clip === nothing || (attrs *= " clip=\"$(_escape_ipe_xml(clip))\"")
     push!(canvas.elements, "<group$attrs>")
+    first = length(canvas.elements) + 1
     try
         f(canvas)
     finally
+        opacity === nothing ||
+            _apply_group_opacity!(canvas.elements, first, String(opacity))
         push!(canvas.elements, "</group>")
     end
     return canvas
+end
+
+# Give each path and text element from `first` on the group's opacity, unless it has its own.
+function _apply_group_opacity!(elements::Vector{String}, first::Int, opacity::String)
+    for k in first:length(elements)
+        el = elements[k]
+        if startswith(el, "<path ")
+            extra = occursin(" opacity=", el) ? "" : " opacity=\"$opacity\""
+            occursin(" stroke-opacity=", el) || (extra *= " stroke-opacity=\"$opacity\"")
+            elements[k] = "<path" * extra * el[6:end]
+        elseif startswith(el, "<text ") && !occursin(" opacity=", el)
+            elements[k] = "<text opacity=\"$opacity\"" * el[6:end]
+        end
+    end
+    return elements
 end

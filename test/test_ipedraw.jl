@@ -590,3 +590,26 @@ end
         @test occursin("name=\"$name\"", canvas.elements[end])
     end
 end
+
+@testset "IpeDraw group opacity is applied to the members" begin
+    # Ipe's <group> has no opacity attribute: it must reach the paths and text inside.
+    canvas = IpeCanvas(width = 100.0, height = 100.0)
+    ipe_group(canvas; opacity = Symbol("50%")) do g
+        draw_point!(g, Point(1.0, 1.0))
+        draw_segment!(g, Point(0.0, 0.0), Point(9.0, 9.0))
+        draw_box!(
+            g,
+            BBox(Point(0.0, 0.0), Point(5.0, 5.0));
+            fill = :red,
+            opacity = Symbol("30%"),
+        )
+        draw_label!(g, Point(2.0, 2.0), "x")
+    end
+    els = canvas.elements
+    @test els[1] == "<group>" && els[end] == "</group>"
+    @test startswith(els[2], "<use ") && !occursin("opacity", els[2])
+    @test startswith(els[3], "<path opacity=\"50%\" stroke-opacity=\"50%\" ")
+    @test occursin("opacity=\"30%\"", els[4]) && !occursin(" opacity=\"50%\"", els[4])
+    @test occursin("stroke-opacity=\"50%\"", els[4])
+    @test startswith(els[5], "<text opacity=\"50%\" ")
+end
