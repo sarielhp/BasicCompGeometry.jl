@@ -92,29 +92,39 @@ h
 <layout paper="576 504" origin="0 0" frame="576 504" crop="yes"/>
 </ipestyle>"""
 
-# Serialize the current page (layers, views, elements) as one `<page>` element.
-function _page_xml(canvas::IpeCanvas)
+# Serialize one page (layers, views, elements) as one `<page>` element.
+function _page_xml(page::IpePage)
     buf = IOBuffer()
     println(buf, "<page>")
-    for layer in canvas.layers
+    for layer in page.layers
         println(buf, "<layer name=\"$layer\"/>")
     end
-    if isempty(canvas.views)
+    if isempty(page.views)
         println(
             buf,
-            "<view layers=\"$(join(canvas.layers, " "))\" active=\"$(canvas.active_layer)\"/>",
+            "<view layers=\"$(join(page.layers, " "))\" active=\"$(page.active_layer)\"/>",
         )
     else
-        for v in canvas.views
+        for v in page.views
             println(buf, v)
         end
     end
-    for elem in canvas.elements
+    for elem in page.elements
         println(buf, elem)
     end
     println(buf, "</page>")
     return String(take!(buf))
 end
+
+# The current page as an `IpePage` (sharing its vectors with the canvas).
+_current_page(canvas::IpeCanvas) = IpePage(
+    canvas.layers,
+    canvas.active_layer,
+    canvas.views,
+    canvas.elements,
+    canvas.viewport,
+    canvas.duration,
+)
 
 """
     new_page!(canvas; layer=nothing)
@@ -126,22 +136,62 @@ elements, and no world transformation: call `fit!` or `setup_transform!` again.
 Paper size, preamble, stylesheet, and the active style carry over.
 """
 function new_page!(canvas::IpeCanvas; layer::Union{AbstractString,Nothing} = nothing)
-    push!(canvas.finished_pages, _page_xml(canvas))
+    push!(canvas.finished_pages, _current_page(canvas))
     name = layer === nothing ? canvas.default_layer : String(layer)
     canvas.layers = [name]
     canvas.active_layer = name
     canvas.views = String[]
     canvas.elements = String[]
     canvas.viewport = nothing
+    canvas.duration = nothing
+    return canvas
+end
+
+"""
+    new_frame!(canvas; duration=nothing)
+
+Finish the current movie frame and start the next one. Unlike [`new_page!`](@ref),
+the world transformation and the layers carry over, so consecutive frames share one
+coordinate system and do not re-fit. `duration` (seconds) sets how long the new
+frame is shown; by default a frame lasts `1/fps` of the movie (see [`movie`](@ref)).
+Movie frames cannot have views.
+"""
+function new_frame!(canvas::IpeCanvas; duration::Union{Real,Nothing} = nothing)
+    isempty(canvas.views) || throw(ArgumentError("movie frames cannot have views"))
+    duration === nothing ||
+        duration > 0 ||
+        throw(ArgumentError("frame duration must be positive"))
+    push!(canvas.finished_pages, _current_page(canvas))
+    canvas.layers = copy(canvas.layers)
+    canvas.elements = String[]
+    canvas.duration = duration === nothing ? nothing : Float64(duration)
     return canvas
 end
 
 """
     page_count(canvas)
 
-Number of Ipe pages in `canvas`, including the current one.
+Number of Ipe pages (or movie frames) in `canvas`, including the current one.
 """
 page_count(canvas::IpeCanvas) = length(canvas.finished_pages) + 1
+
+"""
+    pages(canvas) -> Vector{IpePage}
+
+All pages (or movie frames) of `canvas`, the current one last.
+"""
+pages(canvas::IpeCanvas) = vcat(canvas.finished_pages, _current_page(canvas))
+
+# The Ipe document template of the canvas: its stylesheet file, the bundled
+# default, or a minimal fallback.
+function _template_xml(canvas::IpeCanvas)
+    stylesheet = canvas.stylesheet_template
+    stylesheet !== nothing && isfile(stylesheet) && return read(stylesheet, String)
+    isfile(DEFAULT_STYLE_FILE) && return read(DEFAULT_STYLE_FILE, String)
+    return "<?xml version=\"1.0\"?>\n<!DOCTYPE ipe SYSTEM \"ipe.dtd\">\n<ipe version=\"70218\">\n<info tex=\"pdflatex\"/>\n" *
+           DEFAULT_FALLBACK_IPESTYLE *
+           "\n<page/>\n</ipe>"
+end
 
 """
     to_xml(canvas)
@@ -149,16 +199,7 @@ page_count(canvas::IpeCanvas) = length(canvas.finished_pages) + 1
 Generate the complete, self-contained Ipe 7 XML document string.
 """
 function to_xml(canvas::IpeCanvas)
-    stylesheet = canvas.stylesheet_template
-    template = if stylesheet !== nothing && isfile(stylesheet)
-        read(stylesheet, String)
-    elseif isfile(DEFAULT_STYLE_FILE)
-        read(DEFAULT_STYLE_FILE, String)
-    else
-        "<?xml version=\"1.0\"?>\n<!DOCTYPE ipe SYSTEM \"ipe.dtd\">\n<ipe version=\"70218\">\n<info tex=\"pdflatex\"/>\n" *
-        DEFAULT_FALLBACK_IPESTYLE *
-        "\n<page/>\n</ipe>"
-    end
+    template = _template_xml(canvas)
 
     # 1. Ensure bbox="cropbox" in info tag
     if occursin(r"<info\b", template)
@@ -189,7 +230,7 @@ function to_xml(canvas::IpeCanvas)
     end
 
     # 4. Build page content: finished pages, then the current one
-    page_xml = join(canvas.finished_pages) * _page_xml(canvas)
+    page_xml = join(_page_xml(p) for p in pages(canvas))
 
     # Replace <page>...</page> block using a function to avoid backslash escape issues
     result = replace(template, r"<page>.*?</page>"s => (m -> page_xml))
@@ -313,13 +354,34 @@ function save_figure_tex(
     return filename
 end
 
+# SVG output of export_figure (the .ipe file is already saved; `pdf` is the compiled
+# PDF, if any).
+function _export_svg(canvas::IpeCanvas, base_path::String, engine::Symbol, pdf)
+    engine == :native && return write_svg(canvas, base_path)
+    engine == :pdftocairo ||
+        throw(ArgumentError("svg_engine must be :pdftocairo or :native"))
+    return compile_svg(base_path * ".ipe", base_path; pdf = pdf)
+end
+
+# The set of requested outputs (`:svg_native` counted as `:svg`) and the SVG engine.
+function _requested_outputs(outputs)
+    requested = Set(Symbol.(outputs isa Symbol ? (outputs,) : outputs))
+    all(output in (:ipe, :pdf, :svg, :svg_native, :tex) for output in requested) || throw(
+        ArgumentError("outputs may contain only :ipe, :pdf, :svg, :svg_native, and :tex"),
+    )
+    :svg_native in requested || return requested, :pdftocairo
+    return push!(requested, :svg), :native
+end
+
 """
     export_figure(canvas, base_path; caption="", label="")
 
 Export the companion artifacts in one call: `<base_path>.ipe`, `<base_path>.pdf`,
 and `<base_path>_fig.tex` by default. Add `:svg` to `outputs` to also render
-SVG files with [`compile_svg`](@ref) (one per PDF page); the `svg` field of the
-result is then the vector of written paths.
+SVG files (one per PDF page); the `svg` field of the result is then the vector of
+written paths. `:svg` converts the compiled PDF with [`compile_svg`](@ref);
+`:svg_native` instead uses the native writer [`write_svg`](@ref), which translates
+the drawing directly (labels typeset by Ipe).
 """
 function export_figure(
     canvas::IpeCanvas,
@@ -328,9 +390,7 @@ function export_figure(
     label::String = replace(basename(base_path), "_" => ":"),
     outputs = (:ipe, :pdf, :tex),
 )
-    requested = Set(Symbol.(outputs isa Symbol ? (outputs,) : outputs))
-    all(output in (:ipe, :pdf, :svg, :tex) for output in requested) ||
-        throw(ArgumentError("outputs may contain only :ipe, :pdf, :svg, and :tex"))
+    requested, svg_engine = _requested_outputs(outputs)
     ipe_path = base_path * ".ipe"
     pdf_path = base_path * ".pdf"
     tex_path = base_path * "_fig.tex"
@@ -342,7 +402,7 @@ function export_figure(
     pdf_ready = compiled && :pdf in requested
     svg_paths =
         :svg in requested ?
-        compile_svg(ipe_path, base_path; pdf = pdf_ready ? pdf_path : nothing) : nothing
+        _export_svg(canvas, base_path, svg_engine, pdf_ready ? pdf_path : nothing) : nothing
     :tex in requested && save_figure_tex(
         tex_path;
         figure_name = basename(base_path),
@@ -382,6 +442,7 @@ function open_ipe(
     margin::Real = 30.0,
     flip_y::Bool = false,
     preview::Bool = false,
+    svg_engine::Symbol = :pdftocairo,
     kwargs...,
 )
     requested = Set(Symbol.(outputs isa Symbol ? (outputs,) : outputs))
@@ -393,6 +454,11 @@ function open_ipe(
     fit === nothing || fit!(canvas, fit; margin = margin, flip_y = flip_y)
     f(canvas)
     lbl = isempty(label) ? replace(basename(clean_base), "_" => ":") : label
+    svg_engine in (:pdftocairo, :native) ||
+        throw(ArgumentError("svg_engine must be :pdftocairo or :native"))
+    if svg_engine == :native && :svg in requested
+        outputs = Tuple(o == :svg ? :svg_native : o for o in requested)
+    end
     artifacts =
         export_figure(canvas, clean_base; caption = caption, label = lbl, outputs = outputs)
     ipe_file = artifacts.ipe
@@ -410,7 +476,9 @@ geometry and LaTeX labels remain vector content. A `.svg` target is rendered
 as one SVG per PDF page (see [`compile_svg`](@ref)). The editable
 `.ipe` source is retained by default. `svg=true` adds SVG output to a `.pdf`
 target, so one call writes the `.ipe`, `.pdf`, and `.svg` versions of the same
-(possibly multi-page, see [`new_page!`](@ref)) figure.
+(possibly multi-page, see [`new_page!`](@ref)) figure. `svg_engine = :native`
+writes the SVGs with the native writer instead of converting the PDF (see
+[`export_figure`](@ref)).
 Set `preview=true` to retain and open the editable source after generation.
 """
 function figure(

@@ -19,9 +19,11 @@ export draw_bezier!, draw_spline!, draw_bspline!, draw_polygon_with_holes!, ipe_
 export draw_bar!, draw_span!, draw_dimension!, draw_arrow!, draw_curved_arrow!
 export draw_label!, set_layer!, add_layer!, add_view!, setup_transform!
 export save_ipe, compile_pdf, compile_svg, save_figure_tex, export_figure
-export new_page!, page_count, draw_curve_polygon!, ipe_rgb, ipe_pen
+export new_page!,
+    new_frame!, page_count, pages, IpePage, draw_curve_polygon!, ipe_rgb, ipe_pen
 export draw!, mark!, label!, layer, with_style, fit!, page_space, inset, clip_to
 export legend!, scale_bar!
+export svg_pages, write_svg, parse_stylesheet, IpeStyleSheet
 
 const DEFAULT_STYLE_FILE = normpath(joinpath(@__DIR__, "..", "assets", "default.ipe"))
 
@@ -112,6 +114,23 @@ function ipe_pen(width::Real)
 end
 
 """
+    IpePage
+
+One finished page (or movie frame) of an [`IpeCanvas`](@ref): its layers, views, and
+serialized elements (Ipe XML strings in page coordinates), the viewport it was drawn
+with, and, for a movie frame, its duration in seconds (`nothing`: one frame at the
+frame rate of the movie).
+"""
+struct IpePage
+    layers::Vector{String}
+    active_layer::String
+    views::Vector{String}
+    elements::Vector{String}
+    viewport::Union{Nothing,Viewport}
+    duration::Union{Nothing,Float64}
+end
+
+"""
     IpeCanvas
 
 A canvas holding geometry, layers, stylesheets, and metadata to be emitted as an Ipe 7 XML document.
@@ -132,7 +151,8 @@ mutable struct IpeCanvas
     viewport::Union{Nothing,Viewport}
     active_style::Style
     default_layer::String
-    finished_pages::Vector{String}
+    finished_pages::Vector{IpePage}
+    duration::Union{Nothing,Float64}
 
     function IpeCanvas(;
         width::Real = 576.0,
@@ -158,7 +178,8 @@ mutable struct IpeCanvas
             nothing,
             Style(),
             layer,
-            String[],
+            IpePage[],
+            nothing,
         )
     end
 end
@@ -374,6 +395,8 @@ include("IpeDraw/primitives.jl")
 include("IpeDraw/interface.jl")
 include("IpeDraw/diagrams.jl")
 include("IpeDraw/output.jl")
+include("IpeDraw/svg.jl")
+include("IpeDraw/svg_labels.jl")
 
 BasicCompGeometry.width(c::IpeCanvas) = c.width
 BasicCompGeometry.height(c::IpeCanvas) = c.height

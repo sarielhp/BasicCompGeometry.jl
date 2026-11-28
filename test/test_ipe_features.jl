@@ -854,7 +854,7 @@ end
 # Rendering the document three ways
 # ---------------------------------------------------------------------------
 
-function render_all(dir, ipe, pdf, svgs, npages)
+function render_all(dir, ipe, pdf, svgs, natives, npages)
     out = Vector{NamedTuple}(undef, npages)
     for k in 1:npages
         f_ipe = joinpath(dir, "ipe-$k.png")
@@ -871,11 +871,14 @@ function render_all(dir, ipe, pdf, svgs, npages)
         w, h = size(a[1])
         f_svg = joinpath(dir, "svg-$k.png")
         run(`rsvg-convert -b white -w $w -h $h -o $f_svg $(svgs[k])`)
+        f_native = joinpath(dir, "native-$k.png")
+        run(`rsvg-convert -b white -w $w -h $h -o $f_native $(natives[k])`)
         out[k] = (
             ipe = a,
             pdf = read_rgb(base * ".png"),
             svg = read_rgb(f_svg),
-            files = (f_ipe, base * ".png", f_svg),
+            native = read_rgb(f_native),
+            files = (f_ipe, base * ".png", f_svg, f_native),
         )
     end
     return out
@@ -884,7 +887,7 @@ end
 function save_debug(name, files, ref::Union{RefImg,Nothing})
     mkpath(DEBUG_DIR)
     slug = replace(name, r"[^A-Za-z0-9]+" => "_")
-    for (tag, f) in zip(("ipe", "pdf", "svg"), files)
+    for (tag, f) in zip(("ipe", "pdf", "svg", "native"), files)
         cp(f, joinpath(DEBUG_DIR, "$slug-$tag.png"); force = true)
     end
     ref === nothing || write_to_png(ref.surface, joinpath(DEBUG_DIR, "$slug-ref.png"))
@@ -981,8 +984,10 @@ function run_tests()
     rm(DEBUG_DIR; force = true, recursive = true)
     base = joinpath(dir, "features")
     preamble = Ref{String}("")
+    canvas = Ref{Any}(nothing)
     figure(base * ".pdf"; svg = true, width = W, height = H) do fig
         preamble[] = fig.preamble
+        canvas[] = fig
         pages = vcat(
             [f[2][1] for f in geo],
             [f[2] for f in comp],
@@ -1009,7 +1014,10 @@ function run_tests()
     npages = length(geo) + length(comp) + length(LABELS) + 1
     svgs = [base * "-$k.svg" for k in 1:npages]
     @test all(isfile, svgs)
-    r = render_all(dir, base * ".ipe", base * ".pdf", svgs, npages)
+    # The native SVG writer, from the same canvas.
+    natives = write_svg(canvas[], base * "-native")
+    @test length(natives) == npages
+    r = render_all(dir, base * ".ipe", base * ".pdf", svgs, natives, npages)
 
     refs = Dict{String,Any}()
     @testset "geometry vs Cairo reference: $name" for (k, (name, (_, ref_draw))) in
@@ -1017,7 +1025,7 @@ function run_tests()
         ref, refimg = reference_image(ref_draw, size(r[k].ipe[1])...)
         refs[name] = refimg
         ok = true
-        for tag in (:ipe, :pdf, :svg)
+        for tag in (:ipe, :pdf, :svg, :native)
             m = compare(getfield(r[k], tag), refimg)
             pass = similar_enough(m)
             pass ||
@@ -1030,7 +1038,7 @@ function run_tests()
 
     page = Dict(name => k for (k, (name, _)) in enumerate(geo))
     @testset "arrowhead at $tip: $name" for (name, tips) in arrow_tips(), tip in tips
-        for tag in (:ipe, :pdf, :svg)
+        for tag in (:ipe, :pdf, :svg, :native)
             m = tip_compare(getfield(r[page[name]], tag), refs[name], tip)
             pass = tip_similar(m)
             pass || @info "arrowhead mismatch" name tag tip m.stray_a m.stray_b m.ratio
@@ -1050,7 +1058,7 @@ function run_tests()
     @testset "composite, renderings agree: $name" for (j, (name, _)) in enumerate(comp)
         k = length(geo) + j
         ok = true
-        for tag in (:pdf, :svg)
+        for tag in (:pdf, :svg, :native)
             m = compare(getfield(r[k], tag), r[k].ipe)
             # Colors are checked on the primitive pages; mixed colors and text shift the mean.
             pass = similar_enough(m; color_tol = Inf)
@@ -1068,7 +1076,7 @@ function run_tests()
         k = length(geo) + length(comp) + i
         expected = label_box(MID..., l[4], boxes[i])
         ok = true
-        for tag in (:ipe, :pdf, :svg)
+        for tag in (:ipe, :pdf, :svg, :native)
             got = ink_box(getfield(r[k], tag))
             # Ink lies inside the LaTeX box (1 pt slack) and fills most of it.
             inside =
@@ -1087,7 +1095,7 @@ function run_tests()
             ok &= pass
         end
         # The three renderings agree with each other (no glyph lost on one path).
-        for tag in (:pdf, :svg)
+        for tag in (:pdf, :svg, :native)
             m = compare(getfield(r[k], tag), r[k].ipe)
             pass = similar_enough(m; color_tol = Inf)
             pass ||
@@ -1104,7 +1112,7 @@ function run_tests()
 
     @testset "group opacity on text" begin
         k = npages
-        for tag in (:ipe, :pdf, :svg)
+        for tag in (:ipe, :pdf, :svg, :native)
             color = core_color(getfield(r[k], tag))
             pass = maximum(abs.(color .- 0.5)) <= 0.1
             pass || @info "text opacity mismatch" tag color
