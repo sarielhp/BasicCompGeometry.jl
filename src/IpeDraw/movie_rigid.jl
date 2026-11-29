@@ -55,8 +55,9 @@ end
 function _shift_transform(t::AbstractString, dx::Float64, dy::Float64)
     m = match(r"^(matrix|translate)\(([^)]*)\)$", t)
     m === nothing && return nothing
-    v = tryparse.(Float64, split(_cap(m, 2)))
-    any(isnothing, v) && return nothing
+    parsed = tryparse.(Float64, split(_cap(m, 2)))
+    any(isnothing, parsed) && return nothing
+    v = Float64[something(x) for x in parsed]
     n = length(v)
     (_cap(m, 1) == "matrix" ? n == 6 : n == 2) || return nothing
     v[n-1] += dx

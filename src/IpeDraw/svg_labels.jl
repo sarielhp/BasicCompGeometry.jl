@@ -20,13 +20,16 @@ function _typeset_with_ipe(canvas::IpeCanvas, keys::Vector{String})
         Sys.which(tool) === nothing &&
             throw(ErrorException("$tool is required to typeset labels for SVG output"))
     end
-    aux = IpeCanvas(;
+    template = canvas.stylesheet_template
+    aux_canvas(t) = IpeCanvas(;
         width = _LABEL_PAGE,
         height = _LABEL_PAGE,
         preamble = canvas.preamble,
-        template = canvas.stylesheet_template,
+        template = t,
         layer = "alpha",
     )
+    # Split the Union so each constructor call dispatches statically.
+    aux = template === nothing ? aux_canvas(nothing) : aux_canvas(template)
     pos = " layer=\"alpha\" pos=\"$(_fnum(_LABEL_ANCHOR)) $(_fnum(_LABEL_ANCHOR))\""
     for (i, k) in enumerate(keys)
         i > 1 && new_page!(aux)

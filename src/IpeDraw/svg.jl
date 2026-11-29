@@ -35,7 +35,7 @@ function _fnum(x::Real)
     r = round(Float64(x); digits = 3)
     r == 0 && return "0"
     s = @sprintf("%.3f", r)
-    return rstrip(rstrip(s, '0'), '.')
+    return String(rstrip(rstrip(s, '0'), '.'))
 end
 
 # Capture `k` of a regex match whose pattern always sets it (typed for inference).

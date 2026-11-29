@@ -9,7 +9,7 @@
 #   julia --project=test/jet test/jet/jet_opt.jl
 
 using BasicCompGeometry, JET, Random
-using BasicCompGeometry: BBT, WSPD, MVBB
+using BasicCompGeometry: BBT, WSPD, MVBB, IpeDraw
 using BasicCompGeometry.ConvexHull3D,
     BasicCompGeometry.LongestConvexSubset, BasicCompGeometry.PntSeqHierarchy
 
@@ -42,6 +42,21 @@ function main()
     HS = HilbertSpace([randn(rng, 20) for _ in 1:300])
     vx, vy = VPoint(HS, 1, 200, 0.3), VPoint(HS, 7, 299, 0.6)
     VC = vcurve(HS, 1:300)
+    # IpeDraw: a label-free page for the SVG writer, frames, and movie objects.
+    ipe_canvas = IpeDraw.IpeCanvas(width = 200.0, height = 100.0)
+    IpeDraw.fit!(ipe_canvas, view; margin = 5)
+    IpeDraw.draw!(ipe_canvas, PntSeq(poly); fill = :orange, stroke = :black)
+    IpeDraw.draw!(ipe_canvas, Circle(point(0.5, 0.5), 0.3); stroke = :blue, dash = :dashed)
+    IpeDraw.draw_segment!(ipe_canvas, point(0.0, 0.0), point(1.0, 1.0); arrow = :normal)
+    IpeDraw.draw_point!(ipe_canvas, point(0.2, 0.8); shape = :fdisk, fill = :red)
+    ipe_page = only(IpeDraw.pages(ipe_canvas))
+    svg_writer = IpeDraw.SvgWriter(
+        IpeDraw.parse_stylesheet(read(IpeDraw.DEFAULT_STYLE_FILE, String)),
+    )
+    ipe_body = "0 0 m 10 0 l 10 10 5 15 0 10 c 2 0 0 2 5 5 e 0 0 m 1 2 3 4 5 6 7 8 s h"
+    movie_frames_idx = [[rand(rng, 1:30) for _ in 1:20] for _ in 1:50]
+    rigid_objects =
+        [o.svg for o in IpeDraw.svg_page_objects(svg_writer, ipe_page) if !isempty(o.svg)]
 
     cases = [
         (
@@ -211,6 +226,43 @@ function main()
         (
             "geom_length(VPoint curve)",
             () -> @report_opt target_modules = (B,) function_filter = _hot geom_length(VC)
+        ),
+        (
+            "IpeDraw.ipe_path_segments",
+            () ->
+                @report_opt target_modules = (B,) function_filter = _hot IpeDraw.ipe_path_segments(
+                    ipe_body,
+                )
+        ),
+        (
+            "IpeDraw.svg_page_objects",
+            () ->
+                @report_opt target_modules = (B,) function_filter = _hot IpeDraw.svg_page_objects(
+                    svg_writer,
+                    ipe_page,
+                )
+        ),
+        (
+            "IpeDraw.encode_movie",
+            () ->
+                @report_opt target_modules = (B,) function_filter = _hot IpeDraw.encode_movie(
+                    ipe_canvas,
+                )
+        ),
+        (
+            "IpeDraw._classify_placements",
+            () ->
+                @report_opt target_modules = (B,) function_filter = _hot IpeDraw._classify_placements(
+                    movie_frames_idx,
+                )
+        ),
+        (
+            "IpeDraw.share_rigid!",
+            () ->
+                @report_opt target_modules = (B,) function_filter = _hot IpeDraw.share_rigid!(
+                    copy(rigid_objects),
+                    String[],
+                )
         ),
     ]
 
