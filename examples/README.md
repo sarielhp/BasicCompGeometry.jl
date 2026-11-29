@@ -309,6 +309,22 @@ approximation algorithms. Outputs a table of results.
 
 ---
 
+## `bisectory/bisectory.jl` — The Polar Bisectory Figure (self-contained)
+
+One self-contained program (no includes) that draws the 9-page polar bisectory figure
+of a random point set with IpeDraw: the points and their hull D; D and its polar
+polygon D⊙ in matching colors with the normal cones of D as wedges; the circles
+through the origin centered at the vertices of D⊙ and their union C; the inverted
+bisector arcs and circles; the curve polygon CP around D⊙; a labelled polarity
+construction (x⊙, h_x⊙, the bisector ℓ of o and x, ℓ⊙ = 2x/|x|^2); and the polygon
+inscribed in CP with spokes from the vertices of D⊙. These pages also appear in the
+17-page `polar_bisectory.jl` figure.
+
+**Outputs:**
+- `output/bisectory.ipe` (editable) and `output/bisectory.pdf` (9 pages, compiled from it)
+
+---
+
 ## `bisectory/polar_bisectory.jl` — Polar Duality and Bisector Arcs
 
 The same 17-page figure written as an editable Ipe file, a PDF, and one SVG per

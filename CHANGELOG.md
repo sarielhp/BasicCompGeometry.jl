@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `examples/bisectory/bisectory.jl`: a self-contained program that draws the 9-page polar bisectory figure of a random point set to `output/bisectory.ipe` and `output/bisectory.pdf`.
 - `examples/bisectory/polar_bisectory.jl` restores the lost duality pages (new file `examples/bisectory/duality_pages.jl`), so the figure has 17 pages: D and its polar polygon D⊙ in matching colors with the normal cones of D as wedges (page 4); the circles through the origin centered at the vertices of D⊙ and their union C (page 5); a labelled polarity construction of x⊙, h_x⊙, the bisector ℓ of o and x, and ℓ⊙ = 2x/|x|² on CP (page 9); and the polygon inscribed in CP, three chords per arc, with spokes from the vertices of D⊙ (page 10). Later pages move by four; the movie modes keep their names.
 
 ### Changed
