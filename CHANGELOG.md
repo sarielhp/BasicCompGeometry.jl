@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-11-28
+
 ### Fixed
 - IpeDraw wrote `dash="solid"` for the default dash, a symbol Ipe's style sheets do not define (the solid dash is Ipe's default, `normal`), so the Ipe editor warned about undefined symbolic attributes on opening every generated file. The solid dash now writes no attribute; the Ipe goldens lose those attributes and nothing else.
 
