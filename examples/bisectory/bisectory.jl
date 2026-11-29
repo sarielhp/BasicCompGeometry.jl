@@ -696,7 +696,7 @@ end
 function main()
     mkpath(OUTPUT_DIR)
     path = joinpath(OUTPUT_DIR, "bisectory.pdf")
-    draw_bisectory(path, random_points(20))
+    draw_bisectory(path, random_points(40))
     println("Output written to ", path, " and ", replace(path, r"\.pdf$" => ".ipe"))
 end
 
