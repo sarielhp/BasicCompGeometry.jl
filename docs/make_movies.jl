@@ -7,7 +7,7 @@
 # Needs Ipe (ipetoipe), LaTeX, and Poppler (pdftocairo) for the staircase labels.
 
 using Random
-include(joinpath(@__DIR__, "..", "examples", "polar_bisectory.jl"))
+include(joinpath(@__DIR__, "..", "examples", "bisectory", "polar_bisectory.jl"))
 using BasicCompGeometry.IpeDraw
 
 const FIGS = joinpath(@__DIR__, "figs")

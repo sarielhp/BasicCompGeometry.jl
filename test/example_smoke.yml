@@ -65,12 +65,12 @@
   files: {sq_vs_point.pdf: 10, sq_vs_point_heatmap.png: null, sq_vs_point.gif: null}
   stdout: ['Computed area']
 - name: polar_bisectory
-  program: polar_bisectory.jl
+  program: bisectory/polar_bisectory.jl
   purpose: Draw polar bisectors, tangent functions, and staircase constructions for three site sets, as one IpeDraw document written to Ipe, PDF, and per-page SVG.
   args: ['--all']
   files: {bisectory_random.pdf: 13, bisectory_random.ipe: null, bisectory_random-1.svg: null, bisectory_random-13.svg: null, bisectory_square.pdf: 13, bisectory_square.ipe: null, bisectory_square-1.svg: null, bisectory_square-13.svg: null, bisectory_20.pdf: 13, bisectory_20.ipe: null, bisectory_20-1.svg: null, bisectory_20-13.svg: null}
 - name: polar_bisectory_movies
-  program: polar_bisectory.jl
+  program: bisectory/polar_bisectory.jl
   purpose: Animate the staircase pages (10, 12, 13, and all combined) from the IpeDraw page code, as animated SVG and an HTML player.
   args: ['movie', 'movie_12', 'movie_cover', 'movie_all']
   files: {staircase.svg: null, staircase.html: null, staircase_12.svg: null, staircase_12.html: null, staircase_cover.svg: null, staircase_cover.html: null, staircase_all.svg: null, staircase_all.html: null}

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `examples/polar_bisectory.jl` moved to `examples/bisectory/polar_bisectory.jl`; run it as `julia --project=examples examples/bisectory/polar_bisectory.jl`.
+
+## [0.8.0] - 2026-11-28
+
 ### Added
 - IpeDraw native SVG writer: `write_svg(canvas, base)` (same file names as `compile_svg`) and `svg_pages(canvas)` convert Ipe objects to SVG directly, without compiling a PDF. Paths (lines, Béziers, arcs, ellipses, B-splines), arrows, marks, tilings, dashes, opacities, groups with matrices and clipping, and the stylesheet (`parse_stylesheet`, `IpeStyleSheet`) are resolved by the writer; labels are typeset by Ipe (one `ipetoipe` run for all distinct labels, cached per session) and placed as shared glyphs. An arrow shape the stylesheet does not define is drawn as the normal arrow, as Ipe does. Pages are cropped to their objects, or per view through `VIEWBBOX`. `figure`/`open_ipe` select it with `svg_engine = :native` or `:svg_native` in `outputs`.
 - IpeDraw movie frames: `new_frame!(canvas; duration)` starts a frame that keeps the world transformation and layers, `caption!` sets a frame caption, and `pages(canvas)` returns the pages (`IpePage`).

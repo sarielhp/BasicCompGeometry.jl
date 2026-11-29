@@ -74,9 +74,9 @@ group, new in every frame, which sharing cannot reduce.
 ## Running
 
 ```bash
-julia --project=examples examples/polar_bisectory.jl default    # random points
-julia --project=examples examples/polar_bisectory.jl --all      # + square and regular 20-gon
-julia --project=examples examples/polar_bisectory.jl movie      # page 10 as SVG/HTML movie
+julia --project=examples examples/bisectory/polar_bisectory.jl default    # random points
+julia --project=examples examples/bisectory/polar_bisectory.jl --all      # + square and regular 20-gon
+julia --project=examples examples/bisectory/polar_bisectory.jl movie      # page 10 as SVG/HTML movie
 ```
 
 `movie_12`, `movie_cover`, and `movie_all` animate pages 12 and 13, or all of
@@ -93,5 +93,5 @@ movies use Poppler to cut the labels Ipe typeset out of their pages.
 
 ## Files
 
-- [`examples/polar_bisectory.jl`](https://github.com/sarielhp/BasicCompGeometry.jl/blob/main/examples/polar_bisectory.jl)
+- [`examples/bisectory/polar_bisectory.jl`](https://github.com/sarielhp/BasicCompGeometry.jl/blob/main/examples/bisectory/polar_bisectory.jl)
 - [`examples/support/runtime.jl`](https://github.com/sarielhp/BasicCompGeometry.jl/blob/main/examples/support/runtime.jl): output directory and reduced smoke-test sizes.

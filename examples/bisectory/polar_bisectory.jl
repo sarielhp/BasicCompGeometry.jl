@@ -1,12 +1,12 @@
 #! /bin/env julia
 
-include(joinpath(@__DIR__, "support/runtime.jl"))
+include(joinpath(@__DIR__, "..", "support", "runtime.jl"))
 
 using QuickEnv
 
 
 #
-# examples/polar_bisectory.jl
+# examples/bisectory/polar_bisectory.jl
 #
 # Compute convex hull, polar duality, bisector inversion arcs, curve polygon representation,
 # tangent line intersection functions, periodic angle plots, and staircase ray shooting.
@@ -38,7 +38,7 @@ import BasicCompGeometry:
 using BasicCompGeometry.IpeDraw
 using LinearAlgebra
 
-const PROJROOT = normpath(joinpath(@__DIR__, ".."))
+const PROJROOT = normpath(joinpath(@__DIR__, "..", ".."))
 
 """
     supporting_lines(poly)
@@ -1022,7 +1022,7 @@ function print_usage()
     end
 
     println(
-        "\e[1m\e[33mUsage:\e[0m \e[1m\e[32mjulia --project=examples examples/polar_bisectory.jl\e[0m \e[1m\e[36m[OPTION]\e[0m\n",
+        "\e[1m\e[33mUsage:\e[0m \e[1m\e[32mjulia --project=examples examples/bisectory/polar_bisectory.jl\e[0m \e[1m\e[36m[OPTION]\e[0m\n",
     )
     println("\e[1m\e[33mCommand Line Options:\e[0m")
 

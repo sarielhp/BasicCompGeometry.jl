@@ -309,7 +309,7 @@ approximation algorithms. Outputs a table of results.
 
 ---
 
-## `polar_bisectory.jl` — Polar Duality and Bisector Arcs
+## `bisectory/polar_bisectory.jl` — Polar Duality and Bisector Arcs
 
 The same 13-page figure written as an editable Ipe file, a PDF, and one SVG per
 page, all from one IpeDraw program (`figure(...; svg=true)` with `new_page!`
