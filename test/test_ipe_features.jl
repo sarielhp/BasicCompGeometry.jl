@@ -1197,9 +1197,46 @@ function movie_canvas()
         )
         isodd(k) && draw!(c, Circle(P(150, 40), 15.0); fill = :lightblue, stroke = :navy)
         draw_label!(c, P(100, 120), "\\frac{$k}{n}"; stroke = :darkgreen, size = :large)
+        # Shared by rigid motions: a translated star and a rotated group.
+        star = [
+            P(10 * (1 + isodd(j)) * cospi(j / 5), 10 * (1 + isodd(j)) * sinpi(j / 5))
+            for j in 0:9
+        ]
+        draw_polygon!(
+            c,
+            [p + P(150 + 8k, 95 - 6k) for p in star];
+            fill = :orange,
+            stroke = :black,
+        )
+        ipe_group(
+            c;
+            matrix = [cospi(k / 8), sinpi(k / 8), -sinpi(k / 8), cospi(k / 8), 45.0, 110.0],
+        ) do g
+            draw_polygon!(
+                g,
+                [P(-14, -8), P(14, -8), P(14, 8), P(-14, 8)];
+                fill = :lightgreen,
+                stroke = :darkgreen,
+            )
+            draw_segment!(g, P(-14, 0), P(14, 0); arrow = :normal)
+        end
         caption!(c, "frame $k")
     end
     return c
+end
+
+# Labels already typeset in this session come from the cache: with Ipe and
+# Poppler off the PATH, a rerun still works, while a new label fails.
+function run_label_cache_test()
+    marker = string(rand(UInt32))           # a label no earlier test typeset
+    c = IpeCanvas(width = W, height = H)
+    draw_label!(c, P(60, 60), "x_{$marker}+\\sqrt{2}")
+    first_run = only(svg_pages(c))
+    cached = length(IpeDraw._LABEL_CACHE)
+    @test withenv(() -> only(svg_pages(c)), "PATH" => "") == first_run
+    @test length(IpeDraw._LABEL_CACHE) == cached
+    draw_label!(c, P(60, 30), "y_{$marker}")
+    @test_throws ErrorException withenv(() -> svg_pages(c), "PATH" => "")
 end
 
 # The frames of a movie also export as an Ipe document and its PDF.
@@ -1227,6 +1264,7 @@ function run_movie_tests()
     dir = mktempdir()
     md = encode_movie(movie_canvas(); fps = 1)
     @test length(md.durations) == 4
+    @test count(d -> startswith(d, "<g id=\"rg"), md.defs) >= 2   # both rigid routes
     svg_file, html_file = joinpath(dir, "m.svg"), joinpath(dir, "m.html")
     write(svg_file, movie_svg(md))
     write(html_file, movie_html(md))
@@ -1287,6 +1325,7 @@ end # module IpeFeatureTest
 if get(ENV, "BCG_TEST_EXTERNAL_TOOLS", "false") == "true"
     @testset "IpeDraw features: Ipe, PDF and SVG vs Cairo reference" begin
         IpeFeatureTest.run_tests()
+        IpeFeatureTest.run_label_cache_test()
         IpeFeatureTest.run_movie_export_test()
         IpeFeatureTest.run_movie_tests()
     end

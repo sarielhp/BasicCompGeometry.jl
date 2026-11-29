@@ -908,19 +908,21 @@ const MOVIE_ALL_PARTS =
     (((10, 250),), ((10, 0), (12, 500)), ((12, 250),), ((12, 0), (13, 500)), ((13, 250),))
 
 """
-    generate_staircase_movie(name, ps, kind; num_frames = 200)
+    generate_staircase_movie(name, ps, kind; num_frames = 200, movie_options...)
 
 Animate the staircase walk for point set `ps` as its start x_1 sweeps [0, 2pi) in
 `num_frames` steps. `kind` is `:staircase` (page 10), `:polygon` (page 12), `:cover`
 (page 13), or `:all` (five parts: page 10, pages 10 and 12, page 12, pages 12 and 13,
 page 13). Writes `output/<name>.svg` (animated SVG) and `output/<name>.html` (player),
-both encoded from the same IpeDraw frames as the figure pages.
+both encoded from the same IpeDraw frames as the figure pages. `movie_options`
+go to `movie` (for example `rigid = false`).
 """
 function generate_staircase_movie(
     name::String,
     ps::PntSeq{2,Float64},
     kind::Symbol;
     num_frames = 200,
+    movie_options...,
 )
     g = bisectory_geometry(ps)
     s = tangent_samples(g)
@@ -962,6 +964,7 @@ function generate_staircase_movie(
         viewbox = :paper,
         width,
         height = IPE_SIDE,
+        movie_options...,
     ) do fig
         for part in parts, k in eachindex(x1s)
             next_page!(fig)

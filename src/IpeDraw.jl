@@ -25,6 +25,7 @@ export draw!, mark!, label!, layer, with_style, fit!, page_space, inset, clip_to
 export legend!, scale_bar!
 export svg_pages, write_svg, parse_stylesheet, IpeStyleSheet
 export movie, MovieData, encode_movie, movie_svg, movie_html, decode_movie, movie_frames
+export write_movie_svg, write_movie_html, share_rigid!
 
 const DEFAULT_STYLE_FILE = normpath(joinpath(@__DIR__, "..", "assets", "default.ipe"))
 
@@ -399,9 +400,11 @@ include("IpeDraw/primitives.jl")
 include("IpeDraw/interface.jl")
 include("IpeDraw/diagrams.jl")
 include("IpeDraw/output.jl")
+include("IpeDraw/svg_style.jl")
 include("IpeDraw/svg.jl")
 include("IpeDraw/svg_labels.jl")
 include("IpeDraw/movie.jl")
+include("IpeDraw/movie_rigid.jl")
 
 BasicCompGeometry.width(c::IpeCanvas) = c.width
 BasicCompGeometry.height(c::IpeCanvas) = c.height

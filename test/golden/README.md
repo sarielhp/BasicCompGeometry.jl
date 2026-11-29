@@ -12,6 +12,8 @@ report the first line that differs.
 | `ipe_viewport.ipe`, `ipe_viewport_flip.ipe` | IpeDraw: the same objects drawn through `fit!`, without and with `flip_y` |
 | `ipe_labels_styles.ipe` | IpeDraw: labels (math wrapping, XML escaping, anchors, offsets), `Style`, `Theme`, `publication_theme`, `with_style`, `fill_opacity`, `draw!`/`mark!`/`label!`, layers, views, preamble |
 | `ipe_diagrams.ipe` | IpeDraw: groups, `clip_to`, `page_space`, `inset`, `legend!`, `scale_bar!`, bars, spans, dimensions, arrows, curved arrows |
+| `svg_primitives.svg`, `svg_diagrams.svg` | IpeDraw native SVG writer (`svg_pages`) on the primitives and diagrams canvases with their labels removed (label glyphs depend on the local TeX installation) |
+| `movie_small.svg` | `movie_svg(encode_movie(...))` of a 5-frame label-free movie: a constant background, a translated star and a rotated group (both shared by rigid sharing), a blinking mark, and one longer frame |
 | `figure_fig.tex`, `export_fig.tex` | `save_figure_tex`, `export_figure(...; outputs = (:tex,))` |
 | `matrix.fbin`, `matrix.ibin`, `empty.fbin` | `write_fbin`, `write_ibin` |
 | `readers_dump.txt` | Exact dump of `read_plt`, `read_geolife_plt`, and `read_fvecs` applied to the inputs below |

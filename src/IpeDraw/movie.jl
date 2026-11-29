@@ -126,17 +126,20 @@ function _assign_placements(frames::Vector{Vector{Int}})
 end
 
 """
-    encode_movie(canvas; fps=20, viewbox=:union, loop=true) -> MovieData
+    encode_movie(canvas; fps=20, viewbox=:union, loop=true, rigid=true) -> MovieData
 
 Encode the pages of `canvas` as movie frames (see [`new_frame!`](@ref)). Each frame
 lasts its own `duration` or `1/fps` seconds. `viewbox = :union` frames the union of
-all frames' contents; `:paper` uses the paper box of the canvas.
+all frames' contents; `:paper` uses the paper box of the canvas. With `rigid`,
+objects that are the same drawing under different transforms (moved groups, labels,
+or translated shapes) share one definition (see [`share_rigid!`](@ref)).
 """
 function encode_movie(
     canvas::IpeCanvas;
     fps::Real = 20,
     viewbox::Symbol = :union,
     loop::Bool = true,
+    rigid::Bool = true,
 )
     fps > 0 || throw(ArgumentError("fps must be positive"))
     viewbox in (:union, :paper) || throw(ArgumentError("viewbox must be :union or :paper"))
@@ -168,18 +171,11 @@ function encode_movie(
         r == [1:n] && return (o, 0)
         (o, get!(() -> (push!(classes, r); length(classes)), class_of, r))
     end
+    defs = copy(w.defs)
+    rigid && share_rigid!(objects, defs)
     durations = [p.duration === nothing ? 1 / fps : p.duration for p in ps]
     captions = [p.caption for p in ps]
-    return MovieData(
-        durations,
-        box,
-        copy(w.defs),
-        objects,
-        placements,
-        classes,
-        captions,
-        loop,
-    )
+    return MovieData(durations, box, defs, objects, placements, classes, captions, loop)
 end
 
 # -----------------------------------------------------------------------------
@@ -402,16 +398,81 @@ function movie_svg(md::MovieData)
         )
     end
     write(io, "]]></style>\n", _SVG_ROOT_G, "\n")
-    for (o, c) in md.placements
-        cls = c == 0 ? "" : " class=\"a$c\""
-        if uses[o] > 1
-            write(io, "<use xlink:href=\"#o", string(o), '"', cls, "/>\n")
-        else
-            write(io, "<g id=\"o", string(o), '"', cls, '>', md.objects[o], "</g>\n")
-        end
-    end
+    _write_placements(io, md, uses)
     write(io, "</g>\n</svg>\n")
     return String(take!(io))
+end
+
+# The placements in paint order; consecutive placements of one class share a
+# `<g class>` wrapper, so the class and its animation are written once per run.
+function _write_placements(io::IO, md::MovieData, uses::Vector{Int})
+    open = 0
+    for (o, c) in md.placements
+        if c != open
+            open == 0 || write(io, "</g>\n")
+            c == 0 || write(io, "<g class=\"a", string(c), "\">\n")
+            open = c
+        end
+        if uses[o] > 1
+            write(io, "<use xlink:href=\"#o", string(o), "\"/>\n")
+        else
+            write(io, "<g id=\"o", string(o), "\">", md.objects[o], "</g>\n")
+        end
+    end
+    open == 0 || write(io, "</g>\n")
+end
+
+"""
+    write_movie_svg(md_or_canvas, path; warn_bytes=4_000_000, kwargs...) -> path
+
+Write the standalone animated SVG of an encoded movie, or of the frames of a canvas
+(encoded with `kwargs`, see [`encode_movie`](@ref)), to `path`. Warns when the file
+is larger than `warn_bytes`, which browsers load slowly;
+the HTML player ([`write_movie_html`](@ref)) suits long movies.
+"""
+function write_movie_svg(
+    md::MovieData,
+    path::AbstractString;
+    warn_bytes::Integer = _MOVIE_SVG_WARN_BYTES,
+)
+    svg = movie_svg(md)
+    ncodeunits(svg) > warn_bytes && @warn(
+        "Animated SVG $path is $(round(ncodeunits(svg) / 1e6; digits = 1)) MB; " *
+        "browsers load large SVGs slowly, so consider the HTML player (.html)",
+    )
+    mkpath(dirname(abspath(path)))
+    write(path, svg)
+    return path
+end
+write_movie_svg(
+    canvas::IpeCanvas,
+    path::AbstractString;
+    warn_bytes::Integer = _MOVIE_SVG_WARN_BYTES,
+    kwargs...,
+) = write_movie_svg(encode_movie(canvas; kwargs...), path; warn_bytes)
+
+"""
+    write_movie_html(md_or_canvas, path; title, kwargs...) -> path
+
+Write the HTML player of an encoded movie, or of the frames of a canvas (encoded
+with the other `kwargs`), to `path` (see [`movie_html`](@ref)).
+"""
+function write_movie_html(
+    md::MovieData,
+    path::AbstractString;
+    title::AbstractString = splitext(basename(path))[1],
+)
+    mkpath(dirname(abspath(path)))
+    write(path, movie_html(md; title))
+    return path
+end
+function write_movie_html(
+    canvas::IpeCanvas,
+    path::AbstractString;
+    title::AbstractString = splitext(basename(path))[1],
+    kwargs...,
+)
+    return write_movie_html(encode_movie(canvas; kwargs...), path; title)
 end
 
 """
@@ -490,7 +551,8 @@ function movie_html(md::MovieData; title::AbstractString = "Movie")
     )
 end
 
-const _MOVIE_OPTIONS = (:fps, :loop, :viewbox, :title)
+const _MOVIE_OPTIONS = (:fps, :loop, :viewbox, :title, :rigid)
+const _MOVIE_SVG_WARN_BYTES = 4_000_000
 const _MOVIE_OUTPUTS = (:svg, :html, :ipe, :pdf)
 
 """
@@ -519,18 +581,13 @@ function movie(f::Function, path::String; outputs = nothing, kwargs...)
         fps = get(opts, :fps, 20),
         viewbox = get(opts, :viewbox, :union),
         loop = get(opts, :loop, true),
+        rigid = get(opts, :rigid, true),
     )
-    mkpath(dirname(abspath(base)))
-    svg = :svg in requested ? (write(base * ".svg", movie_svg(md)); base * ".svg") : nothing
+    svg = :svg in requested ? write_movie_svg(md, base * ".svg") : nothing
     html =
         :html in requested ?
-        (
-            write(
-                base * ".html",
-                movie_html(md; title = get(opts, :title, basename(base))),
-            );
-            base * ".html"
-        ) : nothing
+        write_movie_html(md, base * ".html"; title = get(opts, :title, basename(base))) :
+        nothing
     doc = filter(in((:ipe, :pdf)), requested)
     files = isempty(doc) ? nothing : export_figure(canvas, base; outputs = Tuple(doc))
     return (

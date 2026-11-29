@@ -5,7 +5,12 @@ using Test
 using BasicCompGeometry
 using BasicCompGeometry.IpeDraw
 import BasicCompGeometry.IpeDraw:
-    ipe_path_segments, bspline_to_beziers, ipe_objects, SvgWriter, svg_page_objects
+    ipe_path_segments,
+    bspline_to_beziers,
+    ipe_objects,
+    SvgWriter,
+    svg_page_objects,
+    _shift_fragment
 
 @testset "IpeDraw frames" begin
     c = IpeCanvas(width = 100.0, height = 100.0)
@@ -174,4 +179,88 @@ end
     @test j == Dict("a" => Any[1, 2.5, "x\"<y"], "b" => true)
     @test_throws ArgumentError movie("x.mp4") do c
     end
+end
+
+@testset "rigid sharing of movie objects" begin
+    pad = " stroke=\"#000000\" stroke-width=\"0.4\" stroke-dasharray=\"4 2 1 2\" stroke-linejoin=\"round\" fill=\"#ffa500\""   # long enough to share
+    star(x, y) = "<path d=\"M $x $y L $(x + 10) $y L $(x + 5) $(y + 8.5) Z\"$pad/>"
+    inner = "<path d=\"M -5 -3 L 5 -3 L 5 3 L -5 3 Z\"$pad/>"
+    turned(t) = "<g transform=\"matrix($t 1 -1 $t 30 40)\">$inner</g>"
+    objects = [
+        star(10, 20),
+        star(30.5, 5),
+        turned(0),
+        turned(1),
+        "<g transform=\"matrix(1 0 0 1 0 0)\">$inner</g><g transform=\"matrix(1 0 0 1 1 1)\">$inner</g>",
+        "<path d=\"M 1 1 L 2 2\" clip-path=\"url(#c1)\"$pad/>",
+        "<path d=\"M 9 9 L 12 12\" clip-path=\"url(#c1)\"$pad/>",
+        "<path d=\"M 0 0 L 1 1\"/>",
+    ]
+    original = copy(objects)
+    defs = String[]
+    @test share_rigid!(objects, defs) == 2
+    @test objects[1] == "<use xlink:href=\"#rg1\" transform=\"translate(10 20)\"/>"
+    @test objects[2] == "<use xlink:href=\"#rg1\" transform=\"translate(30.5 5)\"/>"
+    @test defs[1] == "<g id=\"rg1\">$(star(0, 0))</g>"
+    @test objects[3] == "<use xlink:href=\"#rg2\" transform=\"matrix(0 1 -1 0 30 40)\"/>"
+    @test defs[2] == "<g id=\"rg2\">$inner</g>"
+    @test objects[5:end] == original[5:end]    # two roots, url() references, short
+    # Translation is exact: shifting the definition back gives the object.
+    @test _shift_fragment(star(0, 0), 30.5, 5.0) == star(30.5, 5)
+    # Content under a transform is local and does not move.
+    nested = "<g transform=\"matrix(1 0 0 1 3 4)\"><path d=\"M 1 1 L 2 2\"/></g><path d=\"M 0 0 L 1 0\"/>"
+    @test _shift_fragment(nested, 1.0, 2.0) ==
+          "<g transform=\"matrix(1 0 0 1 4 6)\"><path d=\"M 1 1 L 2 2\"/></g><path d=\"M 1 2 L 2 2\"/>"
+    @test _shift_fragment("<use x=\"3\" y=\"4\"/>", 1.0, 1.0) === nothing
+end
+
+@testset "movie writers: class runs, rigid frames, size warning" begin
+    c = IpeCanvas(width = 120.0, height = 80.0)
+    tri = [
+        Point(9.0 * (1 + isodd(j)) * cospi(j / 5), 9.0 * (1 + isodd(j)) * sinpi(j / 5))
+        for j in 0:9
+    ]
+    for k in 1:4
+        k > 1 && new_frame!(c)
+        draw_box!(c, 0.0, 0.0, 120.0, 80.0; stroke = :gray)
+        draw_polygon!(
+            c,
+            [p + Point(10.0k, 30.0) for p in tri];
+            fill = :orange,
+            stroke = :black,
+        )
+        k <= 2 && draw_point!(c, Point(5.0, 5.0); shape = :fdisk, fill = :red)
+        k <= 2 && draw_point!(c, Point(9.0, 5.0); shape = :fdisk, fill = :blue)
+    end
+    plain, shared = encode_movie(c; rigid = false), encode_movie(c)
+    @test length(shared.placements) == length(plain.placements)
+    @test any(d -> startswith(d, "<g id=\"rg"), shared.defs)
+    # Expanding every shared <use> gives back exactly the frames without sharing.
+    body = Dict(
+        String(m[1]) => String(m[2]) for
+        m in (match(r"^<g id=\"(rg\d+)\">(.*)</g>$"s, d) for d in shared.defs) if
+        m !== nothing
+    )
+    function expand(frag)
+        m = match(
+            r"^<use xlink:href=\"#(rg\d+)\" transform=\"translate\((\S+) (\S+)\)\"/>$",
+            frag,
+        )
+        m === nothing && return frag
+        return _shift_fragment(body[m[1]], parse(Float64, m[2]), parse(Float64, m[3]))
+    end
+    @test [expand.(fr) for fr in movie_frames(shared)] == movie_frames(plain)
+    svg = movie_svg(shared)
+    @test !occursin(r"<g id=\"o\d+\" class=", svg)                  # class on the run
+    @test count("<g class=\"a", svg) <= length(shared.classes) + 1
+    @test decode_movie(svg) == movie_frames(shared)
+    dir = mktempdir()
+    @test_logs (:warn, r"consider the HTML player") write_movie_svg(
+        shared,
+        joinpath(dir, "m.svg");
+        warn_bytes = 100,
+    )
+    @test_logs write_movie_svg(c, joinpath(dir, "q.svg"))
+    path = write_movie_html(c, joinpath(dir, "sub", "q.html"); fps = 2)
+    @test isfile(path) && decode_movie(path) == movie_frames(encode_movie(c; fps = 2))
 end

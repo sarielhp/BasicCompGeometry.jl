@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="120.4pt" height="80.4pt" viewBox="-0.2 -80.2 120.4 80.4">
+<metadata id="bcg-movie"><![CDATA[{"version":1,"durations":[0.25,0.25,0.5,0.25,0.25],"viewbox":[-0.2,-0.2,120.2,80.2],"loop":true,"placements":[[1,0],[11,1],[12,1],[4,1],[9,2],[10,2],[7,3],[8,3],[4,3],[5,4],[6,4],[2,5],[3,5],[4,5]],"classes":[[[5,5]],[[4,4]],[[3,3]],[[2,2]],[[1,1]]],"captions":["frame 1","frame 2","frame 3","frame 4","frame 5"]}]]></metadata>
+<defs>
+<g id="rg1"><path d="M 0 0 L 4.944 9.405 L -5.528 7.608 L -12.944 15.217 L -14.472 4.702 L -24 0 L -14.472 -4.702 L -12.944 -15.217 L -5.528 -7.608 L 4.944 -9.405 Z" fill="#ffa500" fill-rule="evenodd" stroke="#000000" stroke-width="0.4"/></g>
+<g id="rg2"><path d="M -12 -6 L 12 -6 L 12 6 L -12 6 Z" fill="#add8e6" fill-rule="evenodd" stroke="#000000" stroke-width="0.4"/><path d="M -12 0 L 12 0" stroke="#000000" stroke-width="0.4"/><path d="M 12 0 L 5 2.331 L 5 -2.331 Z" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.4"/></g>
+<g id="o4"><path d="M 101.5 20 C 101.5 20.828 100.828 21.5 100 21.5 C 99.172 21.5 98.5 20.828 98.5 20 C 98.5 19.172 99.172 18.5 100 18.5 C 100.828 18.5 101.5 19.172 101.5 20 Z" fill="#ff0000" fill-rule="evenodd"/><path d="M 101.8 20 C 101.8 20.994 100.994 21.8 100 21.8 C 99.006 21.8 98.2 20.994 98.2 20 C 98.2 19.006 99.006 18.2 100 18.2 C 100.994 18.2 101.8 19.006 101.8 20 Z M 101.2 20 C 101.2 20.663 100.663 21.2 100 21.2 C 99.337 21.2 98.8 20.663 98.8 20 C 98.8 19.337 99.337 18.8 100 18.8 C 100.663 18.8 101.2 19.337 101.2 20 Z" fill="#000000" fill-rule="evenodd"/></g>
+</defs>
+<style><![CDATA[
+@keyframes a1{0.0000%{visibility:hidden}83.3333%{visibility:visible}100.0000%{visibility:visible}}
+.a1{visibility:hidden;animation:a1 1.5s step-end infinite}
+@keyframes a2{0.0000%{visibility:hidden}66.6667%{visibility:visible}83.3333%{visibility:hidden}100.0000%{visibility:hidden}}
+.a2{visibility:hidden;animation:a2 1.5s step-end infinite}
+@keyframes a3{0.0000%{visibility:hidden}33.3333%{visibility:visible}66.6667%{visibility:hidden}100.0000%{visibility:hidden}}
+.a3{visibility:hidden;animation:a3 1.5s step-end infinite}
+@keyframes a4{0.0000%{visibility:hidden}16.6667%{visibility:visible}33.3333%{visibility:hidden}100.0000%{visibility:hidden}}
+.a4{visibility:hidden;animation:a4 1.5s step-end infinite}
+@keyframes a5{0.0000%{visibility:visible}16.6667%{visibility:hidden}100.0000%{visibility:hidden}}
+.a5{visibility:visible;animation:a5 1.5s step-end infinite}
+]]></style>
+<g transform="scale(1 -1)" fill="none" stroke-linecap="butt" stroke-linejoin="round" stroke-miterlimit="10">
+<g id="o1"><path d="M 0 0 L 120 0 L 120 80 L 0 80 Z" stroke="#bebebe" stroke-width="0.4"/></g>
+<g class="a1">
+<g id="o11"><use xlink:href="#rg1" transform="translate(103 50)"/></g>
+<g id="o12"><use xlink:href="#rg2" transform="matrix(-0.866 0.5 -0.5 -0.866 30 20)"/></g>
+<use xlink:href="#o4"/>
+</g>
+<g class="a2">
+<g id="o9"><use xlink:href="#rg1" transform="translate(88 50)"/></g>
+<g id="o10"><use xlink:href="#rg2" transform="matrix(-0.5 0.866 -0.866 -0.5 30 20)"/></g>
+</g>
+<g class="a3">
+<g id="o7"><use xlink:href="#rg1" transform="translate(73 50)"/></g>
+<g id="o8"><use xlink:href="#rg2" transform="matrix(0 1 -1 0 30 20)"/></g>
+<use xlink:href="#o4"/>
+</g>
+<g class="a4">
+<g id="o5"><use xlink:href="#rg1" transform="translate(58 50)"/></g>
+<g id="o6"><use xlink:href="#rg2" transform="matrix(0.5 0.866 -0.866 0.5 30 20)"/></g>
+</g>
+<g class="a5">
+<g id="o2"><use xlink:href="#rg1" transform="translate(43 50)"/></g>
+<g id="o3"><use xlink:href="#rg2" transform="matrix(0.866 0.5 -0.5 0.866 30 20)"/></g>
+<use xlink:href="#o4"/>
+</g>
+</g>
+</svg>

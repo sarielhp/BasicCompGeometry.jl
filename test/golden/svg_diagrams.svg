@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="403.128pt" height="300.797pt" viewBox="-2.928 -300.2 403.128 300.797">
+<defs>
+<clipPath id="d1"><path d="M 0 0 L 10 0 L 10 10 Z"/></clipPath>
+<clipPath id="d2"><path d="M 116.667 108.333 L 283.333 108.333 L 283.333 191.667 L 116.667 191.667 Z"/></clipPath>
+<clipPath id="d3"><path d="M 10 10 L 60.002 10 L 60.002 50.123 L 10 50.123 Z"/></clipPath>
+<clipPath id="d4"><path d="M 280 200 L 380 200 L 380 280 L 280 280 Z"/></clipPath>
+</defs>
+<g transform="scale(1 -1)" fill="none" stroke-linecap="butt" stroke-linejoin="round" stroke-miterlimit="10">
+<path d="M 33.333 25 L 366.667 25 L 366.667 275 L 33.333 275 Z" fill="#d3d3d3" fill-rule="evenodd" stroke="#000000" stroke-width="0.4"/>
+<g transform="matrix(1 0 0 1 0.003 -0.123)">
+<path d="M 118.467 108.333 C 118.467 109.327 117.661 110.133 116.667 110.133 C 115.673 110.133 114.867 109.327 114.867 108.333 C 114.867 107.339 115.673 106.533 116.667 106.533 C 117.661 106.533 118.467 107.339 118.467 108.333 Z" fill="#000000" fill-rule="evenodd"/>
+<g>
+<path d="M 33.333 25 L 116.667 108.333" stroke="#000000" stroke-width="0.4" stroke-opacity="0.5"/>
+</g>
+</g>
+<g clip-path="url(#d1)">
+<path d="M 201.8 191.667 C 201.8 192.661 200.994 193.467 200 193.467 C 199.006 193.467 198.2 192.661 198.2 191.667 C 198.2 190.673 199.006 189.867 200 189.867 C 200.994 189.867 201.8 190.673 201.8 191.667 Z" fill="#000000" fill-rule="evenodd"/>
+</g>
+<g clip-path="url(#d2)">
+<path d="M 283.333 150 C 283.333 196.024 246.024 233.333 200 233.333 C 153.976 233.333 116.667 196.024 116.667 150 C 116.667 103.976 153.976 66.667 200 66.667 C 246.024 66.667 283.333 103.976 283.333 150 Z" fill="#ff0000" fill-rule="evenodd" stroke="#000000" stroke-width="0.4"/>
+</g>
+<g clip-path="url(#d3)">
+<path d="M 76.8 66.667 C 76.8 67.661 75.994 68.467 75 68.467 C 74.006 68.467 73.2 67.661 73.2 66.667 C 73.2 65.673 74.006 64.867 75 64.867 C 75.994 64.867 76.8 65.673 76.8 66.667 Z" fill="#000000" fill-rule="evenodd"/>
+</g>
+<path d="M 6.8 5 C 6.8 5.994 5.994 6.8 5 6.8 C 4.006 6.8 3.2 5.994 3.2 5 C 3.2 4.006 4.006 3.2 5 3.2 C 5.994 3.2 6.8 4.006 6.8 5 Z" fill="#000000" fill-rule="evenodd"/>
+<path d="M 0 0 L 400 0 L 400 300 L 0 300 Z" stroke="#9f9f9f" stroke-width="0.4"/>
+<g clip-path="url(#d4)">
+<path d="M 362 240 C 362 257.673 347.673 272 330 272 C 312.327 272 298 257.673 298 240 C 298 222.327 312.327 208 330 208 C 347.673 208 362 222.327 362 240 Z" stroke="#000000" stroke-width="0.4"/>
+</g>
+<path d="M 23 243.5 L 77 216.5" stroke="#000000" stroke-width="0.4"/>
+<path d="M 60.8 230 C 60.8 226.323 58.929 222.899 55.835 220.912 C 52.741 218.926 48.849 218.649 45.506 220.18" stroke="#000000" stroke-width="0.4"/>
+<path d="M 368.467 275 C 368.467 275.994 367.661 276.8 366.667 276.8 C 365.673 276.8 364.867 275.994 364.867 275 C 364.867 274.006 365.673 273.2 366.667 273.2 C 367.661 273.2 368.467 274.006 368.467 275 Z" fill="#000000" fill-rule="evenodd"/>
+<path d="M 258 220 L 388 220 L 388 288 L 258 288 Z" fill="#ffffff" fill-rule="evenodd" stroke="#000000" stroke-width="0.4"/>
+<path d="M 265 268 L 287 268 L 287 276 L 265 276 Z" stroke="#000000" stroke-width="0.8"/>
+<path d="M 265 250 L 287 250 L 287 258 L 265 258 Z" fill="#ff0000" fill-rule="evenodd" stroke="#000000" stroke-width="0.4"/>
+<path d="M 265 232 L 287 232 L 287 240 L 265 240 Z" stroke="#0000ff" stroke-width="1.2"/>
+<path d="M 12 12 L 92 12 L 92 44 L 12 44 Z" fill="#ffffff" fill-rule="evenodd" stroke="#000000" stroke-width="0.4"/>
+<path d="M 19 24 L 36.6 24 L 36.6 32 L 19 32 Z" fill="#00ff00" fill-rule="evenodd" stroke="#000000" stroke-width="0.4"/>
+<path d="M 100.002 50.123 L 230.002 50.123 L 230.002 82.124 L 100.002 82.124 Z" fill="#ffffff" fill-rule="evenodd" stroke="#000000" stroke-width="0.4"/>
+<path d="M 107.002 62.124 L 129.002 62.124 L 129.002 70.124 L 107.002 70.124 Z" fill="#ffff00" fill-rule="evenodd" stroke="#000000" stroke-width="0.4"/>
+<path d="M 12 16 L 95.333 16" stroke="#000000" stroke-width="0.8"/>
+<path d="M 12 12 L 12 20" stroke="#000000" stroke-width="0.8"/>
+<path d="M 95.333 12 L 95.333 20" stroke="#000000" stroke-width="0.8"/>
+<path d="M 346.333 16 L 388 16" stroke="#000000" stroke-width="0.8"/>
+<path d="M 346.333 12 L 346.333 20" stroke="#000000" stroke-width="0.8"/>
+<path d="M 388 12 L 388 20" stroke="#000000" stroke-width="0.8"/>
+<path d="M 150 20 L 316.667 20" stroke="#000000" stroke-width="0.8"/>
+<path d="M 150 16 L 150 24" stroke="#000000" stroke-width="0.8"/>
+<path d="M 316.667 16 L 316.667 24" stroke="#000000" stroke-width="0.8"/>
+<path d="M 10 141 L 110 141 L 110 159 L 10 159 Z" fill="#dfdfdf" fill-rule="evenodd" stroke="#000000" stroke-width="0.8"/>
+<path d="M 10 114.999 L 110 114.999 L 110 125.001 L 10 125.001 Z" fill="#dfdfdf" fill-rule="evenodd" stroke="#000000" stroke-width="0.8"/>
+<path d="M 30 141 L 60 141 L 60 159 L 30 159 Z" fill="#90ee90" fill-rule="evenodd" stroke="#006400" stroke-width="0.8"/>
+<path d="M 70 141 L 80 141 L 80 159 L 70 159 Z" fill="#ff9999" fill-rule="evenodd" stroke="#006400" stroke-width="0.8" stroke-dasharray="4"/>
+<path d="M 10 100 L 110 130" stroke="#006400" stroke-width="0.4"/>
+<path d="M 110 130 L 102.625 130.221 L 104.636 128.391 L 103.965 125.756 Z" fill="#006400" fill-rule="evenodd" stroke="#006400" stroke-width="0.4"/>
+<path d="M 10 100 L 17.375 99.779 L 15.364 101.609 L 16.035 104.244 Z" fill="#006400" fill-rule="evenodd" stroke="#006400" stroke-width="0.4"/>
+<path d="M 10 90 L 110 90" stroke="#006400" stroke-width="0.4"/>
+<path d="M 110 90 L 103 92.331 L 104.4 90 L 103 87.669 Z" fill="#006400" fill-rule="evenodd" stroke="#006400" stroke-width="0.4"/>
+<path d="M 10 80 L 10 80" stroke="#006400" stroke-width="0.4"/>
+<path d="M 120 150 L 200 150" stroke="#006400" stroke-width="1.2" stroke-dasharray="4"/>
+<path d="M 200 150 L 193 152.331 L 194.4 150 L 193 147.669 Z" fill="#006400" fill-rule="evenodd" stroke="#006400" stroke-width="1.2"/>
+<path d="M 120 140 L 200 100" stroke="#006400" stroke-width="1.2"/>
+<path d="M 200 100 L 194.781 105.215 L 192.697 101.046 Z" fill="#006400" fill-rule="evenodd" stroke="#006400" stroke-width="1.2"/>
+<path d="M 120 90 Q 160 120 200 90" stroke="#0000ff" stroke-width="1.2"/>
+<path d="M 200 90 L 195.799 96.065 L 195.52 93.36 L 193.001 92.335 Z" fill="#0000ff" fill-rule="evenodd" stroke="#0000ff" stroke-width="1.2"/>
+<path d="M 120 80 Q 160 65 200 80" stroke="#0000ff" stroke-width="1.2"/>
+<path d="M 200 80 L 192.627 79.725 L 194.757 78.034 L 194.264 75.36 Z" fill="#0000ff" fill-rule="evenodd" stroke="#0000ff" stroke-width="1.2"/>
+<path d="M 0.003 0.003 Q 0.003 20.003 0.003 0.003" stroke="#0000ff" stroke-width="1.2"/>
+<path d="M 0.003 0.003 L 2.334 7.003 L 0.003 5.603 L -2.328 7.003 Z" fill="#0000ff" fill-rule="evenodd" stroke="#0000ff" stroke-width="1.2"/>
+</g>
+</svg>

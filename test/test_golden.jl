@@ -389,6 +389,47 @@ end
 
 const FIG_TEX_BASE = "golden_fig"
 
+# The canvas without its labels: label glyphs come from the local TeX
+# installation, so the native SVG goldens hold geometry only.
+function without_labels(c)
+    c.elements = filter(e -> !startswith(e, "<text"), c.elements)
+    return c
+end
+
+# A small label-free movie: shapes appearing, moving (translated), turning (a
+# rotated group), and a constant background.
+function build_golden_movie()
+    c = IpeCanvas(width = 120.0, height = 80.0)
+    star = [
+        point(8.0 * (1 + isodd(j)) * cospi(j / 5), 8.0 * (1 + isodd(j)) * sinpi(j / 5))
+        for j in 0:9
+    ]
+    for k in 1:5
+        k > 1 && new_frame!(c; duration = k == 3 ? 0.5 : nothing)
+        draw_box!(c, 0.0, 0.0, 120.0, 80.0; stroke = :gray)
+        draw_polygon!(c, [p + point(20.0 + 15k, 50.0) for p in star]; fill = :orange)
+        ipe_group(
+            c;
+            matrix = [cospi(k / 6), sinpi(k / 6), -sinpi(k / 6), cospi(k / 6), 30.0, 20.0],
+        ) do g
+            draw_polygon!(
+                g,
+                [
+                    point(-12.0, -6.0),
+                    point(12.0, -6.0),
+                    point(12.0, 6.0),
+                    point(-12.0, 6.0),
+                ];
+                fill = :lightblue,
+            )
+            draw_segment!(g, point(-12.0, 0.0), point(12.0, 0.0); arrow = :normal)
+        end
+        isodd(k) && draw_point!(c, point(100.0, 20.0); shape = :fdisk, fill = :red)
+        caption!(c, "frame $k")
+    end
+    return c
+end
+
 @testset "Golden outputs" begin
     mkpath(GOLDEN_TMP)
     GOLDEN_UPDATE &&
@@ -406,6 +447,21 @@ const FIG_TEX_BASE = "golden_fig"
     end
     @testset "Ipe diagrams" begin
         check_golden("ipe_diagrams.ipe", ipe_bytes(build_diagrams_canvas()))
+    end
+    @testset "Native SVG (geometry, no labels)" begin
+        check_golden(
+            "svg_primitives.svg",
+            Vector{UInt8}(only(svg_pages(without_labels(build_primitives_canvas())))),
+        )
+        check_golden(
+            "svg_diagrams.svg",
+            Vector{UInt8}(only(svg_pages(without_labels(build_diagrams_canvas())))),
+        )
+    end
+    @testset "Movie: animated SVG and player data" begin
+        md = encode_movie(build_golden_movie(); fps = 4)
+        check_golden("movie_small.svg", Vector{UInt8}(movie_svg(md)))
+        @test decode_movie(movie_svg(md)) == movie_frames(md)
     end
     @testset "Ipe figure LaTeX fragment" begin
         tex = save_figure_tex(
