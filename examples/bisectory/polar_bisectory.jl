@@ -10,24 +10,31 @@ using QuickEnv
 #
 # Compute convex hull, polar duality, bisector inversion arcs, curve polygon representation,
 # tangent line intersection functions, periodic angle plots, and staircase ray shooting.
-# Writes one 13-page IpeDraw document per point set (bisectory_random, and with --all
+# Writes one 17-page IpeDraw document per point set (bisectory_random, and with --all
 # bisectory_square and bisectory_20) as an editable .ipe file, a PDF compiled from it, and
-# one SVG per page (<name>-1.svg ... <name>-13.svg), all from the same drawing code:
+# one SVG per page (<name>-1.svg ... <name>-17.svg), all from the same drawing code:
 #   Page 1: random point set and origin
 #   Page 2: convex hull polygon, points, and origin
 #   Page 3: convex hull polygon, origin, polar points, dual polygon, vertex polar lines, unit circle
-#   Page 4: bisector line inversion arcs (halved hull edges) with 30% sector fills
-#   Page 5: inverted full supporting circles of halved polygon edges + Page 4 elements
-#   Page 6: outer shape formed by circular arcs as CurvePolygon2D CP with inner dual hull polygon Q
-#   Page 7: tangent line to Q at random angle alpha, tangency point q, and intersections u (right) & v (left) on CP
-#   Page 8: plots of before_tangent_to_polygon (u) and after_tangent_to_polygon (v) over alpha in [0, 2pi]
-#   Page 9: periodic curve plot with vertical gray interval segments between u and v curves
-#   Page 10: staircase algorithm S(x_1) with horizontal ray-shooting and self-intersection termination
-#   Page 11: tangent lines to Q at the staircase walls
-#   Page 12: the polygon formed by those tangent lines
-#   Page 13: polar points of those lines with disks through the origin
+#   Page 4: D (the hull) and its polar polygon D⊙ in matching colors, with the normal cone of
+#           D at each vertex as a wedge (polar to the D⊙ edge of the same color)
+#   Page 5: circles centered at the vertices of D⊙ through the origin, and their union C
+#   Page 6: bisector line inversion arcs (halved hull edges) with 30% sector fills
+#   Page 7: inverted full supporting circles of halved polygon edges + Page 6 elements
+#   Page 8: outer shape formed by circular arcs as CurvePolygon2D CP with inner dual hull polygon Q
+#   Page 9: labelled polarity construction: x on an edge h_x of D, its polar line x⊙ through
+#           h_x⊙, the bisector ℓ of o and x, and its polar point ℓ⊙ = 2x/|x|^2 on the arc of CP
+#   Page 10: polygon inscribed in CP (three chords per arc), spokes from D⊙'s vertices
+#   Page 11: tangent line to Q at random angle alpha, tangency point q, and intersections u (right) & v (left) on CP
+#   Page 12: plots of before_tangent_to_polygon (u) and after_tangent_to_polygon (v) over alpha in [0, 2pi]
+#   Page 13: periodic curve plot with vertical gray interval segments between u and v curves
+#   Page 14: staircase algorithm S(x_1) with horizontal ray-shooting and self-intersection termination
+#   Page 15: tangent lines to Q at the staircase walls
+#   Page 16: the polygon formed by those tangent lines
+#   Page 17: polar points of those lines with disks through the origin
+# Pages 4, 5, 9, and 10 are drawn in examples/bisectory/duality_pages.jl.
 #
-# The movie modes animate pages 10, 12, and 13 as the staircase start x_1 sweeps [0, 2pi):
+# The movie modes animate pages 14, 16, and 17 as the staircase start x_1 sweeps [0, 2pi):
 # the same IpeDraw page code draws 200 frames, written as an animated SVG and a
 # self-contained HTML player (output/staircase*.svg and .html).
 #
@@ -535,7 +542,7 @@ function staircase_page!(fig, s, x1)
     return staircase_content!(fig, s, x1)
 end
 
-# Page 10 drawn in the current (plot) coordinates. Returns the walls.
+# Page 14 drawn in the current (plot) coordinates. Returns the walls.
 function staircase_content!(fig, s, x1)
     plot_axes!(fig)
     intervals!(fig, s.alphas, s.u_vals, s.v_vals)
@@ -614,7 +621,7 @@ function tangent_polygon_page!(fig, g, stair_v_info)
     tangent_polygon_content!(fig, g, stair_v_info)
 end
 
-# Page 12 drawn in the current coordinates (fitted to `g.bb5`).
+# Page 16 drawn in the current coordinates (fitted to `g.bb5`).
 function tangent_polygon_content!(fig, g, stair_v_info)
     cp_and_q!(fig, g; q_stroke = false)
     origin!(fig, 10)
@@ -656,7 +663,7 @@ function polar_disks_page!(fig, g, stair_v_info; bb = polar_disks_box(g, stair_v
     polar_disks_content!(fig, g, stair_v_info)
 end
 
-# Page 13 drawn in the current coordinates.
+# Page 17 drawn in the current coordinates.
 function polar_disks_content!(fig, g, stair_v_info)
     polar_of(x) = polar(tangent_line(g.Q, x)[1])
     draw!(fig, g.hull; fill = ipe_rgb(0.85, 0.85, 0.85), stroke = :none)
@@ -697,11 +704,13 @@ function tangent_samples(g)
     )
 end
 
+include(joinpath(@__DIR__, "duality_pages.jl"))
+
 """
     generate_bisectory_figure(name, ps)
 
-Write the 13-page figure for point set `ps` as `output/<name>.ipe` (editable),
-`output/<name>.pdf`, and `output/<name>-1.svg` ... `output/<name>-13.svg`, all
+Write the 17-page figure for point set `ps` as `output/<name>.ipe` (editable),
+`output/<name>.pdf`, and `output/<name>-1.svg` ... `output/<name>-17.svg`, all
 from one IpeDraw program.
 """
 function generate_bisectory_figure(name::String, ps::PntSeq{2,Float64})
@@ -712,19 +721,23 @@ function generate_bisectory_figure(name::String, ps::PntSeq{2,Float64})
         hull_points_page!(fig, g; with_hull = false)               # 1: points and origin
         hull_points_page!(fig, g; with_hull = true)                 # 2: convex hull
         polarity_page!(fig, g)                                      # 3: polar points and lines
-        bisector_arcs_page!(fig, g; full_circles = false)           # 4: inverted bisector arcs
-        bisector_arcs_page!(fig, g; full_circles = true)            # 5: + inverted circles
-        start_page!(fig, g.bb5)                                     # 6: CP around Q
+        duality_page!(fig, g)                                       # 4: D, D⊙, normal cones
+        union_circles_page!(fig, g)                                 # 5: circles and their union C
+        bisector_arcs_page!(fig, g; full_circles = false)           # 6: inverted bisector arcs
+        bisector_arcs_page!(fig, g; full_circles = true)            # 7: + inverted circles
+        start_page!(fig, g.bb5)                                     # 8: CP around D⊙
         cp_and_q!(fig, g)
-        tangent_page!(fig, g, 2pi * rand())                         # 7: tangent, u, v
-        plot_page!(fig, samples; intervals = false)                 # 8: u and v over alpha
-        plot_page!(fig, samples; intervals = true)                  # 9: intervals [u, v]
-        stair_v_info = staircase_page!(fig, samples, 2pi * rand())  # 10: staircase
-        tangent_lines_page!(fig, g, stair_v_info)                   # 11: tangents at walls
-        tangent_polygon_page!(fig, g, stair_v_info)                 # 12: their polygon
-        polar_disks_page!(fig, g, stair_v_info)                     # 13: polar disks
+        construction_page!(fig, g)                                  # 9: labelled construction
+        inscribed_polygon_page!(fig, g)                             # 10: Q inscribed in CP
+        tangent_page!(fig, g, 2pi * rand())                         # 11: tangent, u, v
+        plot_page!(fig, samples; intervals = false)                 # 12: u and v over alpha
+        plot_page!(fig, samples; intervals = true)                  # 13: intervals [u, v]
+        stair_v_info = staircase_page!(fig, samples, 2pi * rand())  # 14: staircase
+        tangent_lines_page!(fig, g, stair_v_info)                   # 15: tangents at walls
+        tangent_polygon_page!(fig, g, stair_v_info)                 # 16: their polygon
+        polar_disks_page!(fig, g, stair_v_info)                     # 17: polar disks
     end
-    println("Output written to ", relpath(out, PROJROOT), ".{ipe,pdf} and -{1..13}.svg")
+    println("Output written to ", relpath(out, PROJROOT), ".{ipe,pdf} and -{1..17}.svg")
 end
 
 """
@@ -911,9 +924,9 @@ const MOVIE_ALL_PARTS =
     generate_staircase_movie(name, ps, kind; num_frames = 200, movie_options...)
 
 Animate the staircase walk for point set `ps` as its start x_1 sweeps [0, 2pi) in
-`num_frames` steps. `kind` is `:staircase` (page 10), `:polygon` (page 12), `:cover`
-(page 13), or `:all` (five parts: page 10, pages 10 and 12, page 12, pages 12 and 13,
-page 13). Writes `output/<name>.svg` (animated SVG) and `output/<name>.html` (player),
+`num_frames` steps. `kind` is `:staircase` (page 14), `:polygon` (page 16), `:cover`
+(page 17), or `:all` (five parts: page 14, pages 14 and 16, page 16, pages 16 and 17,
+page 17). Writes `output/<name>.svg` (animated SVG) and `output/<name>.html` (player),
 both encoded from the same IpeDraw frames as the figure pages. `movie_options`
 go to `movie` (for example `rigid = false`).
 """
@@ -1028,7 +1041,7 @@ function print_usage()
 
     print_option(
         "default",
-        "Generate the 13-page figure for a random point set: bisectory_random.ipe, .pdf, and -1.svg ... -13.svg.",
+        "Generate the 17-page figure for a random point set: bisectory_random.ipe, .pdf, and -1.svg ... -17.svg.",
         term_w,
     )
     print_option(
@@ -1038,22 +1051,22 @@ function print_usage()
     )
     print_option(
         "movie",
-        "Animate Page 10 over 200 frames: output/staircase.svg (animated SVG) and .html (player).",
+        "Animate Page 14 over 200 frames: output/staircase.svg (animated SVG) and .html (player).",
         term_w,
     )
     print_option(
         "movie_12",
-        "Animate Page 12 over 200 frames: output/staircase_12.svg and .html.",
+        "Animate Page 16 over 200 frames: output/staircase_12.svg and .html.",
         term_w,
     )
     print_option(
         "movie_cover",
-        "Animate Page 13 over 200 frames: output/staircase_cover.svg and .html.",
+        "Animate Page 17 over 200 frames: output/staircase_cover.svg and .html.",
         term_w,
     )
     print_option(
         "movie_all",
-        "Animate pages 10, 12, and 13 in five parts (1000 frames, panels side by side): output/staircase_all.svg and .html.",
+        "Animate pages 14, 16, and 17 in five parts (1000 frames, panels side by side): output/staircase_all.svg and .html.",
         term_w,
     )
     print_option("-h, --help", "Display this detailed usage message.", term_w)
@@ -1120,7 +1133,7 @@ function main(args = ARGS)
         generate_bisectory_figure("bisectory_20", ps_20)
     end
 
-    # 4. Movies of pages 10, 12, 13, and all three, for the random points.
+    # 4. Movies of pages 14, 16, 17, and all three, for the random points.
     for (wanted, name, kind) in (
         (do_movie, "staircase", :staircase),
         (do_movie12, "staircase_12", :polygon),

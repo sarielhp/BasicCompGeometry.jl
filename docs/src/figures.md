@@ -93,7 +93,7 @@ Ipe crops each page to its visible objects. To give consecutive pages the same
 extent, draw the page's world box with `stroke=:white` and wrap drawing that may
 leave it in `clip_to`. `draw!` also fills a `CurvePolygon2D` with exact arcs.
 `ipe_rgb(r, g, b)` and `ipe_pen(width)` give exact colors and line widths.
-The [polar bisectory example](examples/polar_bisectory.md) writes a 13-page
+The [polar bisectory example](examples/polar_bisectory.md) writes a 17-page
 figure this way.
 
 ## Native SVG

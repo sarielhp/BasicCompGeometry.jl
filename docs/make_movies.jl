@@ -23,7 +23,7 @@ movie(joinpath(FIGS, "orbit_movie.svg"); fps = 10, width = 160, height = 160) do
     end
 end
 
-# The polar bisectory example's page 10, as x_1 sweeps [0, 2pi) in 48 steps.
+# The polar bisectory example's page 14, as x_1 sweeps [0, 2pi) in 48 steps.
 Random.seed!(3)
 ps = PntSeq([
     (point(0.1, 0.0) + 0.5 * sqrt(rand()) * point(cospi(2t), sinpi(2t))) * 1.6 for

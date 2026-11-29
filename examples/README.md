@@ -311,13 +311,17 @@ approximation algorithms. Outputs a table of results.
 
 ## `bisectory/polar_bisectory.jl` — Polar Duality and Bisector Arcs
 
-The same 13-page figure written as an editable Ipe file, a PDF, and one SVG per
+The same 17-page figure written as an editable Ipe file, a PDF, and one SVG per
 page, all from one IpeDraw program (`figure(...; svg=true)` with `new_page!`
-between pages). The movie modes animate pages 10, 12, and 13 with the same page
+between pages). The movie modes animate pages 14, 16, and 17 with the same page
 code, through `IpeDraw.movie`: every frame is an IpeDraw page, written as an animated
 SVG and a self-contained HTML player (play, pause, step, scrub, speed). It demonstrates:
 - Convex hull computation
-- Polar duality with respect to the unit circle
+- Polar duality with respect to the unit circle: D and its polar polygon D⊙ in
+  matching colors, with the normal cones of D as wedges; the circles through the
+  origin centered at the vertices of D⊙ and their union; a labelled construction of
+  x⊙, h_x⊙, and ℓ⊙ = 2x/|x|^2; the polygon inscribed in CP with spokes (pages 4, 5,
+  9, 10, drawn in `bisectory/duality_pages.jl`)
 - Bisector inversion arcs (CircleArc from inverted hull edges)
 - `CurvePolygon2D` construction from circular arcs
 - Tangent line intersection functions (`before_tangent_to_polygon`,
@@ -326,7 +330,7 @@ SVG and a self-contained HTML player (play, pause, step, scrub, speed). It demon
 - Staircase algorithm with horizontal ray-shooting
 
 **Outputs:**
-- `output/bisectory_random.{ipe,pdf}` and `output/bisectory_random-1.svg` ... `-13.svg`
+- `output/bisectory_random.{ipe,pdf}` and `output/bisectory_random-1.svg` ... `-17.svg`
 - with `--all`, the same for `bisectory_square` and `bisectory_20`
 - `movie`, `movie_12`, `movie_cover`, `movie_all`: `output/staircase.{svg,html}`,
   `output/staircase_12.*`, `output/staircase_cover.*`, `output/staircase_all.*`
