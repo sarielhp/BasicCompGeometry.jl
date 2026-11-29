@@ -1051,7 +1051,7 @@ h
 <use layer="alpha" name="mark/disk(sx)" pos="0.003 -0.000" size="normal" stroke="black" fill="black"/>
 <use layer="alpha" name="mark/circle(sx)" pos="1.000 2.000" size="normal" stroke="black" fill="black"/>
 <use layer="alpha" name="mark/circle(sx)" pos="0.123 0.002" size="normal" stroke="black" fill="black"/>
-<path layer="alpha" stroke="black" pen="normal" dash="solid">
+<path layer="alpha" stroke="black" pen="normal">
 0.003 0.123 m
 -0.000 1000000000000.250 l
 </path>
@@ -1059,11 +1059,11 @@ h
 1.000 1.000 m
 2.000 3.000 l
 </path>
-<path layer="alpha" stroke="black" pen="normal" dash="solid" arrow="fancy">
+<path layer="alpha" stroke="black" pen="normal" arrow="fancy">
 0.001 1.000 m
 0.000 -0.004 l
 </path>
-<path layer="alpha" stroke="black" fill="lightblue" pen="normal" dash="solid" opacity="50%">
+<path layer="alpha" stroke="black" fill="lightblue" pen="normal" opacity="50%">
 -0.003 0.003 m
 10.123 0.003 l
 10.123 20.002 l
@@ -1077,13 +1077,13 @@ h
 -0.000 5.000 l
 h
 </path>
-<path layer="alpha" stroke="black" fill="red" pen="normal" dash="solid" opacity="30%">
+<path layer="alpha" stroke="black" fill="red" pen="normal" opacity="30%">
 0.002 0 0 0.002 0.003 0.123 e
 </path>
-<path layer="alpha" stroke="black" pen="normal" dash="solid">
+<path layer="alpha" stroke="black" pen="normal">
 50.000 0 0 50.000 100.000 100.000 e
 </path>
-<path layer="alpha" stroke="black" pen="normal" dash="solid">
+<path layer="alpha" stroke="black" pen="normal">
 0.000 0 0 0.000 -0.000 1.000 e
 </path>
 <path layer="alpha" stroke="black" pen="normal" arrow="pointed/normal">
@@ -1169,7 +1169,7 @@ h
 0.123 -9876543.211
 -0.003 1000000000000.250 s
 </path>
-<path layer="alpha" stroke="black" fill="yellow" pen="normal" dash="solid" opacity="70%">
+<path layer="alpha" stroke="black" fill="yellow" pen="normal" opacity="70%">
 0.003 0.000 m
 1.123 2.002 l
 3.000 -0.000 l
@@ -1195,7 +1195,7 @@ h
 -9876543.211 0.123 l
 3.142 0.003 l
 </path>
-<path layer="alpha" stroke="green" pen="normal" dash="solid">
+<path layer="alpha" stroke="green" pen="normal">
 0.003 3.142 m
 0.123 -9876543.211 l
 -0.003 1000000000000.250 l

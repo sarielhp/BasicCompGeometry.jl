@@ -613,3 +613,18 @@ end
     @test occursin("stroke-opacity=\"50%\"", els[4])
     @test startswith(els[5], "<text opacity=\"50%\" ")
 end
+
+# Ipe's style sheets have no dash named "solid" (the solid dash is the default,
+# `normal`), so the default `dash = :solid` must write no dash attribute: Ipe warns
+# about undefined symbolic attributes when it opens the file.
+@testset "IpeDraw solid dash writes no attribute" begin
+    canvas = IpeCanvas(width = 100.0, height = 100.0)
+    p, q = Point(0.0, 0.0), Point(10.0, 10.0)
+    draw_segment!(canvas, p, q)
+    draw_polygon!(canvas, [p, q, Point(10.0, 0.0)]; close = false)
+    draw_box!(canvas, BBox(p, q))
+    draw!(canvas, Segment(p, q); dash = :solid)
+    @test !any(el -> occursin("dash=", el), canvas.elements)
+    draw_segment!(canvas, p, q; dash = :dashed)
+    @test occursin("dash=\"dashed\"", canvas.elements[end])
+end

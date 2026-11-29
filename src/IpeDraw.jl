@@ -193,10 +193,14 @@ end
 # Attribute Formatting Helpers
 # -----------------------------------------------------------------------------
 
+# Values written as no attribute: `none`, and the solid dash, which is Ipe's default
+# (its style sheets name it `normal`; `dash="solid"` is an undefined symbol).
+_omitted_attr(name::String, s::String) = s == "none" || (name == "dash" && s == "solid")
+
 function _write_attr!(buf::IO, name::String, val::Union{Symbol,String,Nothing})
     (val === nothing || val === :none) && return nothing
     s = string(val)
-    s == "none" && return nothing
+    _omitted_attr(name, s) && return nothing
     if name == "arrow" || name == "rarrow"
         s = s == "pointed" ? "pointed/normal" : (s == "normal" ? "normal/normal" : s)
     end
@@ -208,7 +212,7 @@ end
 function _fmt_attr(name::String, val::Union{Symbol,String,Nothing})
     val === nothing && return ""
     s = string(val)
-    s == "none" && return ""
+    _omitted_attr(name, s) && return ""
     if name == "arrow" || name == "rarrow"
         s = s == "pointed" ? "pointed/normal" : (s == "normal" ? "normal/normal" : s)
     end

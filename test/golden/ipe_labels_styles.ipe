@@ -1051,63 +1051,63 @@ h
 <text layer="base" pos="40.000 40.000" stroke="black" type="label" size="normal" halign="right" valign="bottom">southeast</text>
 <text layer="base" pos="53.000 54.000" stroke="black" type="label" size="normal" halign="center" valign="baseline">$q_1$</text>
 <text layer="base" pos="60.000 60.000" stroke="blue" type="label" size="large" halign="center" valign="baseline">$r$</text>
-<path layer="base" fill="blue" pen="heavier" dash="solid" opacity="20%">
+<path layer="base" fill="blue" pen="heavier" opacity="20%">
 0.000 0.000 m
 10.002 0.000 l
 10.002 5.123 l
 0.000 5.123 l
 h
 </path>
-<path layer="base" stroke="black" pen="heavier" dash="solid">
+<path layer="base" stroke="black" pen="heavier">
 0.000 0.000 m
 10.002 0.000 l
 10.002 5.123 l
 0.000 5.123 l
 h
 </path>
-<path layer="base" fill="yellow" pen="normal" dash="solid" opacity="30%">
+<path layer="base" fill="yellow" pen="normal" opacity="30%">
 0.000 0.000 m
 10.002 0.000 l
 10.002 5.123 l
 0.000 5.123 l
 h
 </path>
-<path layer="base" stroke="red" pen="normal" dash="solid">
+<path layer="base" stroke="red" pen="normal">
 0.000 0.000 m
 10.002 0.000 l
 10.002 5.123 l
 0.000 5.123 l
 h
 </path>
-<path layer="base" fill="green" pen="normal" dash="solid">
+<path layer="base" fill="green" pen="normal">
 0.000 0.000 m
 10.002 0.000 l
 10.002 5.123 l
 0.000 5.123 l
 h
 </path>
-<path layer="base" stroke="blue" pen="normal" dash="solid">
+<path layer="base" stroke="blue" pen="normal">
 0.000 0.000 m
 10.002 0.000 l
 10.002 5.123 l
 0.000 5.123 l
 h
 </path>
-<path layer="base" stroke="black" pen="normal" dash="solid">
+<path layer="base" stroke="black" pen="normal">
 0.000 0.000 m
 10.002 0.000 l
 10.002 5.123 l
 0.000 5.123 l
 h
 </path>
-<path layer="base" fill="gray5" pen="heavier" dash="solid" opacity="40%">
+<path layer="base" fill="gray5" pen="heavier" opacity="40%">
 0.500 0 0 0.500 1.000 2.000 e
 </path>
-<path layer="base" stroke="black" pen="heavier" dash="solid">
+<path layer="base" stroke="black" pen="heavier">
 0.500 0 0 0.500 1.000 2.000 e
 </path>
 <use layer="base" name="mark/disk(sx)" pos="3.000 4.000" size="normal" stroke="black" fill="black"/>
-<path layer="base" stroke="black" pen="normal" dash="solid" arrow="pointed/normal">
+<path layer="base" stroke="black" pen="normal" arrow="pointed/normal">
 0.000 0.000 m
 1.000 1.000 l
 </path>
@@ -1134,29 +1134,29 @@ h
 0.333 0.333 0.667 1.000 1.000 1.000 c
 1.333 1.000 1.667 0.333 2.000 0.000 c
 </path>
-<path layer="base" stroke="black" pen="normal" dash="solid">
+<path layer="base" stroke="black" pen="normal">
 0.000 0.000 m
 1.000 0.000 l
 1.000 1.000 l
 </path>
-<path layer="base" fill="lightblue" pen="normal" dash="solid" opacity="20%">
+<path layer="base" fill="lightblue" pen="normal" opacity="20%">
 0.000 0.000 m
 2.000 0.000 l
 2.000 2.000 l
 h
 </path>
-<path layer="base" stroke="black" pen="normal" dash="solid">
+<path layer="base" stroke="black" pen="normal">
 0.000 0.000 m
 2.000 0.000 l
 2.000 2.000 l
 h
 </path>
 <use layer="base" name="mark/disk(sx)" pos="5.000 5.000" size="normal" stroke="darkblue" fill="black"/>
-<path layer="base" stroke="darkblue" pen="normal" dash="solid">
+<path layer="base" stroke="darkblue" pen="normal">
 5.000 5.000 m
 6.000 6.000 l
 </path>
-<path layer="base" stroke="darkblue" pen="normal" dash="solid">
+<path layer="base" stroke="darkblue" pen="normal">
 0.000 0.000 m
 10.002 0.000 l
 10.002 5.123 l
@@ -1166,14 +1166,14 @@ h
 <use layer="base" name="mark/box(sx)" pos="7.000 7.000" size="normal" stroke="black" fill="black"/>
 <use layer="base" name="mark/disk(sx)" pos="8.000 8.000" size="tiny" stroke="black" fill="black"/>
 <use layer="base" name="mark/disk(sx)" pos="9.000 9.000" size="tiny" stroke="black" fill="black"/>
-<path layer="base" stroke="darkgreen" pen="fat" dash="solid">
+<path layer="base" stroke="darkgreen" pen="fat">
 0.000 0.000 m
 10.002 0.000 l
 10.002 5.123 l
 0.000 5.123 l
 h
 </path>
-<path layer="base" stroke="darkgreen" pen="fat" dash="solid">
+<path layer="base" stroke="darkgreen" pen="fat">
 0.000 0.000 m
 3.000 0.000 l
 </path>
@@ -1185,14 +1185,14 @@ h
 h
 </path>
 <text layer="base" pos="1.000 1.000" stroke="red" type="label" size="normal" halign="center" valign="baseline">$styled$</text>
-<path layer="base" stroke="black" pen="normal" dash="solid">
+<path layer="base" stroke="black" pen="normal">
 0.000 0.000 m
 10.002 0.000 l
 10.002 5.123 l
 0.000 5.123 l
 h
 </path>
-<path layer="overlay" stroke="red" pen="normal" dash="solid">
+<path layer="overlay" stroke="red" pen="normal">
 0.000 0.000 m
 10.002 0.000 l
 10.002 5.123 l

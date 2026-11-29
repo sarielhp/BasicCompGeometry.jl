@@ -1032,7 +1032,7 @@ h
 <page>
 <layer name="main"/>
 <view layers="main" active="main"/>
-<path layer="main" stroke="black" fill="lightgray" pen="normal" dash="solid">
+<path layer="main" stroke="black" fill="lightgray" pen="normal">
 33.333 25.000 m
 366.667 25.000 l
 366.667 275.000 l
@@ -1042,7 +1042,7 @@ h
 <group matrix="1.0000 0.0000 0.0000 1.0000 0.003 -0.123">
 <use layer="main" name="mark/disk(sx)" pos="116.667 108.333" size="normal" stroke="black" fill="black"/>
 <group>
-<path opacity="50%" stroke-opacity="50%" layer="main" stroke="black" pen="normal" dash="solid">
+<path opacity="50%" stroke-opacity="50%" layer="main" stroke="black" pen="normal">
 33.333 25.000 m
 116.667 108.333 l
 </path>
@@ -1052,7 +1052,7 @@ h
 <use layer="main" name="mark/disk(sx)" pos="200.000 191.667" size="normal" stroke="black" fill="black"/>
 </group>
 <group clip="116.667 108.333 m 283.333 108.333 l 283.333 191.667 l 116.667 191.667 l h">
-<path layer="main" stroke="black" fill="red" pen="normal" dash="solid">
+<path layer="main" stroke="black" fill="red" pen="normal">
 83.333 0 0 83.333 200.000 150.000 e
 </path>
 </group>
@@ -1060,7 +1060,7 @@ h
 <use layer="main" name="mark/disk(sx)" pos="75.000 66.667" size="normal" stroke="black" fill="black"/>
 </group>
 <use layer="main" name="mark/disk(sx)" pos="5.000 5.000" size="normal" stroke="black" fill="black"/>
-<path layer="main" stroke="gray5" pen="normal" dash="solid">
+<path layer="main" stroke="gray5" pen="normal">
 0.000 0.000 m
 400.000 0.000 l
 400.000 300.000 l
@@ -1068,12 +1068,12 @@ h
 h
 </path>
 <group clip="280.000 200.000 m 380.000 200.000 l 380.000 280.000 l 280.000 280.000 l h">
-<path layer="main" stroke="black" pen="normal" dash="solid">
+<path layer="main" stroke="black" pen="normal">
 32.000 0 0 32.000 330.000 240.000 e
 </path>
 <text layer="main" pos="330.000 240.000" stroke="black" type="label" size="normal" halign="center" valign="baseline">$inset$</text>
 </group>
-<path layer="main" stroke="black" pen="normal" dash="solid">
+<path layer="main" stroke="black" pen="normal">
 23.000 243.500 m
 77.000 216.500 l
 </path>
@@ -1082,14 +1082,14 @@ h
 10.800 0 0 -10.800 50.000 230.000 45.506 220.180 a
 </path>
 <use layer="main" name="mark/disk(sx)" pos="366.667 275.000" size="normal" stroke="black" fill="black"/>
-<path layer="main" stroke="black" fill="white" pen="normal" dash="solid">
+<path layer="main" stroke="black" fill="white" pen="normal">
 258.000 220.000 m
 388.000 220.000 l
 388.000 288.000 l
 258.000 288.000 l
 h
 </path>
-<path layer="main" stroke="black" pen="heavier" dash="solid">
+<path layer="main" stroke="black" pen="heavier">
 265.000 268.000 m
 287.000 268.000 l
 287.000 276.000 l
@@ -1097,7 +1097,7 @@ h
 h
 </path>
 <text layer="main" pos="294.000 272.000" stroke="black" type="label" size="small" halign="left" valign="center">region</text>
-<path layer="main" stroke="black" fill="red" pen="normal" dash="solid">
+<path layer="main" stroke="black" fill="red" pen="normal">
 265.000 250.000 m
 287.000 250.000 l
 287.000 258.000 l
@@ -1105,7 +1105,7 @@ h
 h
 </path>
 <text layer="main" pos="294.000 254.000" stroke="black" type="label" size="small" halign="left" valign="center">a &amp; &lt;b&gt;</text>
-<path layer="main" stroke="blue" pen="fat" dash="solid">
+<path layer="main" stroke="blue" pen="fat">
 265.000 232.000 m
 287.000 232.000 l
 287.000 240.000 l
@@ -1113,14 +1113,14 @@ h
 h
 </path>
 <text layer="main" pos="294.000 236.000" stroke="black" type="label" size="small" halign="left" valign="center">line</text>
-<path layer="main" stroke="black" fill="white" pen="normal" dash="solid">
+<path layer="main" stroke="black" fill="white" pen="normal">
 12.000 12.000 m
 92.000 12.000 l
 92.000 44.000 l
 12.000 44.000 l
 h
 </path>
-<path layer="main" stroke="black" fill="green" pen="normal" dash="solid">
+<path layer="main" stroke="black" fill="green" pen="normal">
 19.000 24.000 m
 36.600 24.000 l
 36.600 32.000 l
@@ -1128,14 +1128,14 @@ h
 h
 </path>
 <text layer="main" pos="43.600 28.000" stroke="black" type="label" size="small" halign="left" valign="center">sw</text>
-<path layer="main" stroke="black" fill="white" pen="normal" dash="solid">
+<path layer="main" stroke="black" fill="white" pen="normal">
 100.002 50.123 m
 230.002 50.123 l
 230.002 82.124 l
 100.002 82.124 l
 h
 </path>
-<path layer="main" stroke="black" fill="yellow" pen="normal" dash="solid">
+<path layer="main" stroke="black" fill="yellow" pen="normal">
 107.002 62.124 m
 129.002 62.124 l
 129.002 70.124 l
@@ -1143,45 +1143,45 @@ h
 h
 </path>
 <text layer="main" pos="136.002 66.124" stroke="black" type="label" size="small" halign="left" valign="center">at</text>
-<path layer="main" stroke="black" pen="heavier" dash="solid">
+<path layer="main" stroke="black" pen="heavier">
 12.000 16.000 m
 95.333 16.000 l
 </path>
-<path layer="main" stroke="black" pen="heavier" dash="solid">
+<path layer="main" stroke="black" pen="heavier">
 12.000 12.000 m
 12.000 20.000 l
 </path>
-<path layer="main" stroke="black" pen="heavier" dash="solid">
+<path layer="main" stroke="black" pen="heavier">
 95.333 12.000 m
 95.333 20.000 l
 </path>
 <text layer="main" pos="53.667 23.000" stroke="black" type="label" size="small" halign="center" valign="bottom">1.0</text>
-<path layer="main" stroke="black" pen="heavier" dash="solid">
+<path layer="main" stroke="black" pen="heavier">
 346.333 16.000 m
 388.000 16.000 l
 </path>
-<path layer="main" stroke="black" pen="heavier" dash="solid">
+<path layer="main" stroke="black" pen="heavier">
 346.333 12.000 m
 346.333 20.000 l
 </path>
-<path layer="main" stroke="black" pen="heavier" dash="solid">
+<path layer="main" stroke="black" pen="heavier">
 388.000 12.000 m
 388.000 20.000 l
 </path>
 <text layer="main" pos="367.167 23.000" stroke="black" type="label" size="small" halign="center" valign="bottom">$0.5$</text>
-<path layer="main" stroke="black" pen="heavier" dash="solid">
+<path layer="main" stroke="black" pen="heavier">
 150.000 20.000 m
 316.667 20.000 l
 </path>
-<path layer="main" stroke="black" pen="heavier" dash="solid">
+<path layer="main" stroke="black" pen="heavier">
 150.000 16.000 m
 150.000 24.000 l
 </path>
-<path layer="main" stroke="black" pen="heavier" dash="solid">
+<path layer="main" stroke="black" pen="heavier">
 316.667 16.000 m
 316.667 24.000 l
 </path>
-<path layer="main" stroke="black" fill="gray7" pen="heavier" dash="solid">
+<path layer="main" stroke="black" fill="gray7" pen="heavier">
 10.000 141.000 m
 110.000 141.000 l
 110.000 159.000 l
@@ -1190,14 +1190,14 @@ h
 </path>
 <text layer="main" pos="10.000 129.000" stroke="gray2" type="label" size="small" halign="center" valign="baseline">$0$</text>
 <text layer="main" pos="110.000 129.000" stroke="gray2" type="label" size="small" halign="center" valign="baseline">$n$</text>
-<path layer="main" stroke="black" fill="gray7" pen="heavier" dash="solid">
+<path layer="main" stroke="black" fill="gray7" pen="heavier">
 10.000 114.999 m
 110.000 114.999 l
 110.000 125.001 l
 10.000 125.001 l
 h
 </path>
-<path layer="main" stroke="darkgreen" fill="lightgreen" pen="heavier" dash="solid">
+<path layer="main" stroke="darkgreen" fill="lightgreen" pen="heavier">
 30.000 141.000 m
 60.000 141.000 l
 60.000 159.000 l
@@ -1211,17 +1211,17 @@ h
 70.000 159.000 l
 h
 </path>
-<path layer="main" stroke="darkgreen" pen="normal" dash="solid" arrow="pointed/normal" rarrow="pointed/normal">
+<path layer="main" stroke="darkgreen" pen="normal" arrow="pointed/normal" rarrow="pointed/normal">
 10.000 100.000 m
 110.000 130.000 l
 </path>
 <text layer="main" pos="56.552 126.494" stroke="darkgreen" type="label" size="small" halign="center" valign="baseline">$\ell$</text>
-<path layer="main" stroke="darkgreen" pen="normal" dash="solid" arrow="pointed/normal">
+<path layer="main" stroke="darkgreen" pen="normal" arrow="pointed/normal">
 10.000 90.000 m
 110.000 90.000 l
 </path>
 <text layer="main" pos="60.000 78.000" stroke="darkgreen" type="label" size="small" halign="center" valign="baseline">$100$</text>
-<path layer="main" stroke="darkgreen" pen="normal" dash="solid" arrow="pointed/normal" rarrow="pointed/normal">
+<path layer="main" stroke="darkgreen" pen="normal" arrow="pointed/normal" rarrow="pointed/normal">
 10.000 80.000 m
 10.000 80.000 l
 </path>
@@ -1229,7 +1229,7 @@ h
 120.000 150.000 m
 200.000 150.000 l
 </path>
-<path layer="main" stroke="darkgreen" pen="fat" dash="solid" arrow="normal/normal">
+<path layer="main" stroke="darkgreen" pen="fat" arrow="normal/normal">
 120.000 140.000 m
 200.000 100.000 l
 </path>

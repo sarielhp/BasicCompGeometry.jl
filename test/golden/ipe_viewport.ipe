@@ -1032,13 +1032,13 @@ h
 <page>
 <layer name="geo"/>
 <view layers="geo" active="geo"/>
-<path layer="geo" stroke="black" fill="lightgray" pen="normal" dash="solid">
+<path layer="geo" stroke="black" fill="lightgray" pen="normal">
 25.500 17.000 m
 274.500 183.000 l
 129.250 120.750 l
 h
 </path>
-<path layer="geo" stroke="black" pen="normal" dash="solid">
+<path layer="geo" stroke="black" pen="normal">
 24.900 0 0 24.900 150.000 100.000 e
 </path>
 <path layer="geo" stroke="black" pen="normal">
@@ -1062,7 +1062,7 @@ h
 108.500 72.333 257.208 165.708 274.500 183.000 c
 291.792 200.292 177.667 141.500 129.250 120.750 c
 </path>
-<path layer="geo" stroke="black" pen="normal" dash="solid">
+<path layer="geo" stroke="black" pen="normal">
 25.500 17.000 m
 108.707 17.000 l
 108.707 68.751 l
