@@ -31,7 +31,38 @@
 <div id="caption"></div>
 <script type="application/json" id="bcg-movie">{{MOVIE_JSON}}</script>
 <script>
-(function () {
+// The movie logic, without the DOM (also loaded by the Node tests): which
+// placements a frame shows, and the per-frame on/off events used when stepping.
+var BCGMovie = (function () {
+  "use strict";
+  function visible(data, i, f) {
+    var c = data.placements[i][1];
+    if (c === 0) return true;
+    var rs = data.classes[c - 1];
+    for (var k = 0; k < rs.length; k++) if (f >= rs[k][0] && f <= rs[k][1]) return true;
+    return false;
+  }
+  // on[f]: placements switched on at frame f; off[f]: switched off at frame f.
+  function events(data) {
+    var n = data.durations.length, on = [], off = [];
+    for (var f = 0; f <= n + 1; f++) { on.push([]); off.push([]); }
+    data.placements.forEach(function (p, i) {
+      if (p[1] === 0) return;
+      data.classes[p[1] - 1].forEach(function (r) { on[r[0]].push(i); off[r[1] + 1].push(i); });
+    });
+    return { on: on, off: off };
+  }
+  // Placement indices shown at frame f, in paint order.
+  function frame(data, f) {
+    var out = [];
+    for (var i = 0; i < data.placements.length; i++) if (visible(data, i, f)) out.push(i);
+    return out;
+  }
+  return { visible: visible, events: events, frame: frame };
+})();
+if (typeof module !== "undefined") module.exports = BCGMovie;
+
+if (typeof document !== "undefined") (function () {
   "use strict";
   var data = JSON.parse(document.getElementById("bcg-movie").textContent);
   var NS = "http://www.w3.org/2000/svg";
@@ -52,21 +83,8 @@
 
   var P = data.placements, m = P.length;
   var nodes = new Array(m), live = new Uint8Array(m);
-  function visible(i, f) {
-    var c = P[i][1];
-    if (c === 0) return true;
-    var rs = data.classes[c - 1];
-    for (var k = 0; k < rs.length; k++) if (f >= rs[k][0] && f <= rs[k][1]) return true;
-    return false;
-  }
-  // Frame events: placements switched on at frame f, and off at frame f.
-  var on = [], off = [];
-  for (var f = 0; f <= n + 1; f++) { on.push([]); off.push([]); }
-  for (var i = 0; i < m; i++) {
-    var c = P[i][1];
-    if (c === 0) continue;
-    data.classes[c - 1].forEach(function (r) { on[r[0]].push(i); off[r[1] + 1].push(i); });
-  }
+  function visible(i, f) { return BCGMovie.visible(data, i, f); }
+  var ev = BCGMovie.events(data), on = ev.on, off = ev.off;
   function node(i) {
     if (!nodes[i]) {
       var g = document.createElementNS(NS, "g");

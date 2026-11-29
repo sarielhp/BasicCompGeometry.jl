@@ -125,6 +125,20 @@ function _assign_placements(frames::Vector{Vector{Int}})
     return [obj[p] for p in order], [ranges[p] for p in order]
 end
 
+# Placements `(object, class)` in paint order for frames given as object index
+# sequences, and the classes (distinct frame-range sets; class 0: every frame).
+function _classify_placements(frames::Vector{Vector{Int}})
+    objs, ranges = _assign_placements(frames)
+    n = length(frames)
+    class_of = Dict{Vector{UnitRange{Int}},Int}()
+    classes = Vector{UnitRange{Int}}[]
+    placements = map(zip(objs, ranges)) do (o, r)
+        r == [1:n] && return (o, 0)
+        (o, get!(() -> (push!(classes, r); length(classes)), class_of, r))
+    end
+    return placements, classes
+end
+
 """
     encode_movie(canvas; fps=20, viewbox=:union, loop=true, rigid=true) -> MovieData
 
@@ -163,14 +177,7 @@ function encode_movie(
     end
     viewbox == :paper && (box = (0.0, 0.0, canvas.width, canvas.height))
     _box_empty(box) && (box = (0.0, 0.0, 1.0, 1.0))
-    objs, ranges = _assign_placements(frames)
-    n = length(ps)
-    class_of = Dict{Vector{UnitRange{Int}},Int}()
-    classes = Vector{UnitRange{Int}}[]
-    placements = map(zip(objs, ranges)) do (o, r)
-        r == [1:n] && return (o, 0)
-        (o, get!(() -> (push!(classes, r); length(classes)), class_of, r))
-    end
+    placements, classes = _classify_placements(frames)
     defs = copy(w.defs)
     rigid && share_rigid!(objects, defs)
     durations = [p.duration === nothing ? 1 / fps : p.duration for p in ps]
@@ -531,6 +538,10 @@ const PLAYER_TEMPLATE = normpath(joinpath(@__DIR__, "..", "..", "assets", "playe
 _html_escape(s::AbstractString) =
     replace(s, "&" => "&amp;", "<" => "&lt;", ">" => "&gt;", "\"" => "&quot;")
 
+# The movie as the player reads it: the index plus definitions and objects.
+_player_json(md::MovieData) =
+    sprint(_json, merge(_movie_index(md), (defs = md.defs, objects = md.objects)))
+
 """
     movie_html(md::MovieData; title="Movie") -> String
 
@@ -540,14 +551,11 @@ in its SVG and creates each object on first use, so long movies stay light. Open
 it with `#frame=k` appended to the URL shows frame `k`, paused.
 """
 function movie_html(md::MovieData; title::AbstractString = "Movie")
-    io = IOBuffer()
-    index = _movie_index(md)
-    _json(io, merge(index, (defs = md.defs, objects = md.objects)))
     template = read(PLAYER_TEMPLATE, String)
     return replace(
         template,
         "{{TITLE}}" => _html_escape(title),
-        "{{MOVIE_JSON}}" => String(take!(io)),
+        "{{MOVIE_JSON}}" => _player_json(md),
     )
 end
 

@@ -264,3 +264,46 @@ end
     path = write_movie_html(c, joinpath(dir, "sub", "q.html"); fps = 2)
     @test isfile(path) && decode_movie(path) == movie_frames(encode_movie(c; fps = 2))
 end
+
+@testset "player logic in node (random movies)" begin
+    node = Sys.which("node")
+    if node === nothing
+        @info "Skipping player logic tests (no node)"
+    else
+        rng_state = UInt64(987654321)
+        rnd(n) = (
+            rng_state = rng_state * 6364136223846793005 + 1442695040888963407;
+            Int(rng_state >> 33) % n + 1
+        )
+        fixtures = String[]
+        for trial in 1:60
+            frames = [[rnd(7) for _ in 1:rnd(6)] for _ in 1:rnd(9)]
+            placements, classes = IpeDraw._classify_placements(frames)
+            md = MovieData(
+                fill(0.1, length(frames)),
+                (0.0, 0.0, 1.0, 1.0),
+                String[],
+                ["<g data-o=\"$k\"/>" for k in 1:7],
+                placements,
+                classes,
+                fill("", length(frames)),
+                true,
+            )
+            @test movie_frames(md) == [["<g data-o=\"$k\"/>" for k in fr] for fr in frames]
+            push!(
+                fixtures,
+                "{\"movie\":$(IpeDraw._player_json(md)),\"frames\":" *
+                sprint(IpeDraw._json, movie_frames(md)) *
+                "}",
+            )
+        end
+        dir = mktempdir()
+        fixture = joinpath(dir, "player_fixtures.json")
+        write(fixture, "[" * join(fixtures, ",") * "]")
+        script = joinpath(@__DIR__, "js", "player_test.js")
+        out = IOBuffer()
+        ok = success(pipeline(`$node $script $fixture`; stdout = out, stderr = out))
+        ok || @error "player logic test failed" String(take!(out))
+        @test ok
+    end
+end
