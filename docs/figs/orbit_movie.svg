@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="143.6pt" height="143.6pt" viewBox="8.2 -151.8 143.6 143.6">
+<metadata id="bcg-movie"><![CDATA[{"version":1,"durations":[0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1],"viewbox":[8.2,8.2,151.8,151.8],"loop":true,"placements":[[1,0],[41,1],[40,2],[39,3],[38,4],[37,5],[36,6],[35,7],[34,8],[33,9],[32,10],[31,11],[30,12],[29,13],[28,14],[27,15],[26,16],[25,17],[24,18],[23,19],[22,20],[21,21],[20,22],[19,23],[18,24],[17,25],[16,26],[15,27],[14,28],[13,29],[12,30],[11,31],[10,32],[9,33],[8,34],[7,35],[6,36],[5,37],[4,38],[3,39],[2,40]],"classes":[[[40,40]],[[39,39]],[[38,38]],[[37,37]],[[36,36]],[[35,35]],[[34,34]],[[33,33]],[[32,32]],[[31,31]],[[30,30]],[[29,29]],[[28,28]],[[27,27]],[[26,26]],[[25,25]],[[24,24]],[[23,23]],[[22,22]],[[21,21]],[[20,20]],[[19,19]],[[18,18]],[[17,17]],[[16,16]],[[15,15]],[[14,14]],[[13,13]],[[12,12]],[[11,11]],[[10,10]],[[9,9]],[[8,8]],[[7,7]],[[6,6]],[[5,5]],[[4,4]],[[3,3]],[[2,2]],[[1,1]]],"captions":["step 0","step 1","step 2","step 3","step 4","step 5","step 6","step 7","step 8","step 9","step 10","step 11","step 12","step 13","step 14","step 15","step 16","step 17","step 18","step 19","step 20","step 21","step 22","step 23","step 24","step 25","step 26","step 27","step 28","step 29","step 30","step 31","step 32","step 33","step 34","step 35","step 36","step 37","step 38","step 39"]}]]></metadata>
+<defs>
+<g id="rg1"><path d="M 0 0 C 0 0.994 -0.806 1.8 -1.8 1.8 C -2.794 1.8 -3.6 0.994 -3.6 0 C -3.6 -0.994 -2.794 -1.8 -1.8 -1.8 C -0.806 -1.8 0 -0.994 0 0 Z" fill="#000000" fill-rule="evenodd"/></g>
+</defs>
+<style><![CDATA[
+@keyframes a1{0.0000%{visibility:hidden}97.5000%{visibility:visible}100.0000%{visibility:visible}}
+.a1{visibility:hidden;animation:a1 4s step-end infinite}
+@keyframes a2{0.0000%{visibility:hidden}95.0000%{visibility:visible}97.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a2{visibility:hidden;animation:a2 4s step-end infinite}
+@keyframes a3{0.0000%{visibility:hidden}92.5000%{visibility:visible}95.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a3{visibility:hidden;animation:a3 4s step-end infinite}
+@keyframes a4{0.0000%{visibility:hidden}90.0000%{visibility:visible}92.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a4{visibility:hidden;animation:a4 4s step-end infinite}
+@keyframes a5{0.0000%{visibility:hidden}87.5000%{visibility:visible}90.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a5{visibility:hidden;animation:a5 4s step-end infinite}
+@keyframes a6{0.0000%{visibility:hidden}85.0000%{visibility:visible}87.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a6{visibility:hidden;animation:a6 4s step-end infinite}
+@keyframes a7{0.0000%{visibility:hidden}82.5000%{visibility:visible}85.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a7{visibility:hidden;animation:a7 4s step-end infinite}
+@keyframes a8{0.0000%{visibility:hidden}80.0000%{visibility:visible}82.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a8{visibility:hidden;animation:a8 4s step-end infinite}
+@keyframes a9{0.0000%{visibility:hidden}77.5000%{visibility:visible}80.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a9{visibility:hidden;animation:a9 4s step-end infinite}
+@keyframes a10{0.0000%{visibility:hidden}75.0000%{visibility:visible}77.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a10{visibility:hidden;animation:a10 4s step-end infinite}
+@keyframes a11{0.0000%{visibility:hidden}72.5000%{visibility:visible}75.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a11{visibility:hidden;animation:a11 4s step-end infinite}
+@keyframes a12{0.0000%{visibility:hidden}70.0000%{visibility:visible}72.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a12{visibility:hidden;animation:a12 4s step-end infinite}
+@keyframes a13{0.0000%{visibility:hidden}67.5000%{visibility:visible}70.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a13{visibility:hidden;animation:a13 4s step-end infinite}
+@keyframes a14{0.0000%{visibility:hidden}65.0000%{visibility:visible}67.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a14{visibility:hidden;animation:a14 4s step-end infinite}
+@keyframes a15{0.0000%{visibility:hidden}62.5000%{visibility:visible}65.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a15{visibility:hidden;animation:a15 4s step-end infinite}
+@keyframes a16{0.0000%{visibility:hidden}60.0000%{visibility:visible}62.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a16{visibility:hidden;animation:a16 4s step-end infinite}
+@keyframes a17{0.0000%{visibility:hidden}57.5000%{visibility:visible}60.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a17{visibility:hidden;animation:a17 4s step-end infinite}
+@keyframes a18{0.0000%{visibility:hidden}55.0000%{visibility:visible}57.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a18{visibility:hidden;animation:a18 4s step-end infinite}
+@keyframes a19{0.0000%{visibility:hidden}52.5000%{visibility:visible}55.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a19{visibility:hidden;animation:a19 4s step-end infinite}
+@keyframes a20{0.0000%{visibility:hidden}50.0000%{visibility:visible}52.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a20{visibility:hidden;animation:a20 4s step-end infinite}
+@keyframes a21{0.0000%{visibility:hidden}47.5000%{visibility:visible}50.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a21{visibility:hidden;animation:a21 4s step-end infinite}
+@keyframes a22{0.0000%{visibility:hidden}45.0000%{visibility:visible}47.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a22{visibility:hidden;animation:a22 4s step-end infinite}
+@keyframes a23{0.0000%{visibility:hidden}42.5000%{visibility:visible}45.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a23{visibility:hidden;animation:a23 4s step-end infinite}
+@keyframes a24{0.0000%{visibility:hidden}40.0000%{visibility:visible}42.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a24{visibility:hidden;animation:a24 4s step-end infinite}
+@keyframes a25{0.0000%{visibility:hidden}37.5000%{visibility:visible}40.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a25{visibility:hidden;animation:a25 4s step-end infinite}
+@keyframes a26{0.0000%{visibility:hidden}35.0000%{visibility:visible}37.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a26{visibility:hidden;animation:a26 4s step-end infinite}
+@keyframes a27{0.0000%{visibility:hidden}32.5000%{visibility:visible}35.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a27{visibility:hidden;animation:a27 4s step-end infinite}
+@keyframes a28{0.0000%{visibility:hidden}30.0000%{visibility:visible}32.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a28{visibility:hidden;animation:a28 4s step-end infinite}
+@keyframes a29{0.0000%{visibility:hidden}27.5000%{visibility:visible}30.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a29{visibility:hidden;animation:a29 4s step-end infinite}
+@keyframes a30{0.0000%{visibility:hidden}25.0000%{visibility:visible}27.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a30{visibility:hidden;animation:a30 4s step-end infinite}
+@keyframes a31{0.0000%{visibility:hidden}22.5000%{visibility:visible}25.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a31{visibility:hidden;animation:a31 4s step-end infinite}
+@keyframes a32{0.0000%{visibility:hidden}20.0000%{visibility:visible}22.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a32{visibility:hidden;animation:a32 4s step-end infinite}
+@keyframes a33{0.0000%{visibility:hidden}17.5000%{visibility:visible}20.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a33{visibility:hidden;animation:a33 4s step-end infinite}
+@keyframes a34{0.0000%{visibility:hidden}15.0000%{visibility:visible}17.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a34{visibility:hidden;animation:a34 4s step-end infinite}
+@keyframes a35{0.0000%{visibility:hidden}12.5000%{visibility:visible}15.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a35{visibility:hidden;animation:a35 4s step-end infinite}
+@keyframes a36{0.0000%{visibility:hidden}10.0000%{visibility:visible}12.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a36{visibility:hidden;animation:a36 4s step-end infinite}
+@keyframes a37{0.0000%{visibility:hidden}7.5000%{visibility:visible}10.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a37{visibility:hidden;animation:a37 4s step-end infinite}
+@keyframes a38{0.0000%{visibility:hidden}5.0000%{visibility:visible}7.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a38{visibility:hidden;animation:a38 4s step-end infinite}
+@keyframes a39{0.0000%{visibility:hidden}2.5000%{visibility:visible}5.0000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a39{visibility:hidden;animation:a39 4s step-end infinite}
+@keyframes a40{0.0000%{visibility:visible}2.5000%{visibility:hidden}100.0000%{visibility:hidden}}
+.a40{visibility:visible;animation:a40 4s step-end infinite}
+]]></style>
+<g transform="scale(1 -1)" fill="none" stroke-linecap="butt" stroke-linejoin="round" stroke-miterlimit="10">
+<g id="o1"><path d="M 150 80 C 150 118.66 118.66 150 80 150 C 41.34 150 10 118.66 10 80 C 10 41.34 41.34 10 80 10 C 118.66 10 150 41.34 150 80 Z" stroke="#bebebe" stroke-width="0.4"/></g>
+<g class="a1">
+<g id="o41"><use xlink:href="#rg1" transform="translate(150.938 69.05)"/></g>
+</g>
+<g class="a2">
+<g id="o40"><use xlink:href="#rg1" transform="translate(148.374 58.369)"/></g>
+</g>
+<g class="a3">
+<g id="o39"><use xlink:href="#rg1" transform="translate(144.17 48.221)"/></g>
+</g>
+<g class="a4">
+<g id="o38"><use xlink:href="#rg1" transform="translate(138.431 38.855)"/></g>
+</g>
+<g class="a5">
+<g id="o37"><use xlink:href="#rg1" transform="translate(131.297 30.503)"/></g>
+</g>
+<g class="a6">
+<g id="o36"><use xlink:href="#rg1" transform="translate(122.945 23.369)"/></g>
+</g>
+<g class="a7">
+<g id="o35"><use xlink:href="#rg1" transform="translate(113.579 17.63)"/></g>
+</g>
+<g class="a8">
+<g id="o34"><use xlink:href="#rg1" transform="translate(103.431 13.426)"/></g>
+</g>
+<g class="a9">
+<g id="o33"><use xlink:href="#rg1" transform="translate(92.75 10.862)"/></g>
+</g>
+<g class="a10">
+<g id="o32"><use xlink:href="#rg1" transform="translate(81.8 10)"/></g>
+</g>
+<g class="a11">
+<g id="o31"><use xlink:href="#rg1" transform="translate(70.85 10.862)"/></g>
+</g>
+<g class="a12">
+<g id="o30"><use xlink:href="#rg1" transform="translate(60.169 13.426)"/></g>
+</g>
+<g class="a13">
+<g id="o29"><use xlink:href="#rg1" transform="translate(50.021 17.63)"/></g>
+</g>
+<g class="a14">
+<g id="o28"><use xlink:href="#rg1" transform="translate(40.655 23.369)"/></g>
+</g>
+<g class="a15">
+<g id="o27"><use xlink:href="#rg1" transform="translate(32.303 30.503)"/></g>
+</g>
+<g class="a16">
+<g id="o26"><use xlink:href="#rg1" transform="translate(25.169 38.855)"/></g>
+</g>
+<g class="a17">
+<g id="o25"><use xlink:href="#rg1" transform="translate(19.43 48.221)"/></g>
+</g>
+<g class="a18">
+<g id="o24"><use xlink:href="#rg1" transform="translate(15.226 58.369)"/></g>
+</g>
+<g class="a19">
+<g id="o23"><use xlink:href="#rg1" transform="translate(12.662 69.05)"/></g>
+</g>
+<g class="a20">
+<g id="o22"><use xlink:href="#rg1" transform="translate(11.8 80)"/></g>
+</g>
+<g class="a21">
+<g id="o21"><use xlink:href="#rg1" transform="translate(12.662 90.95)"/></g>
+</g>
+<g class="a22">
+<g id="o20"><use xlink:href="#rg1" transform="translate(15.226 101.631)"/></g>
+</g>
+<g class="a23">
+<g id="o19"><use xlink:href="#rg1" transform="translate(19.43 111.779)"/></g>
+</g>
+<g class="a24">
+<g id="o18"><use xlink:href="#rg1" transform="translate(25.169 121.145)"/></g>
+</g>
+<g class="a25">
+<g id="o17"><use xlink:href="#rg1" transform="translate(32.303 129.497)"/></g>
+</g>
+<g class="a26">
+<g id="o16"><use xlink:href="#rg1" transform="translate(40.655 136.631)"/></g>
+</g>
+<g class="a27">
+<g id="o15"><use xlink:href="#rg1" transform="translate(50.021 142.37)"/></g>
+</g>
+<g class="a28">
+<g id="o14"><use xlink:href="#rg1" transform="translate(60.169 146.574)"/></g>
+</g>
+<g class="a29">
+<g id="o13"><use xlink:href="#rg1" transform="translate(70.85 149.138)"/></g>
+</g>
+<g class="a30">
+<g id="o12"><use xlink:href="#rg1" transform="translate(81.8 150)"/></g>
+</g>
+<g class="a31">
+<g id="o11"><use xlink:href="#rg1" transform="translate(92.75 149.138)"/></g>
+</g>
+<g class="a32">
+<g id="o10"><use xlink:href="#rg1" transform="translate(103.431 146.574)"/></g>
+</g>
+<g class="a33">
+<g id="o9"><use xlink:href="#rg1" transform="translate(113.579 142.37)"/></g>
+</g>
+<g class="a34">
+<g id="o8"><use xlink:href="#rg1" transform="translate(122.945 136.631)"/></g>
+</g>
+<g class="a35">
+<g id="o7"><use xlink:href="#rg1" transform="translate(131.297 129.497)"/></g>
+</g>
+<g class="a36">
+<g id="o6"><use xlink:href="#rg1" transform="translate(138.431 121.145)"/></g>
+</g>
+<g class="a37">
+<g id="o5"><use xlink:href="#rg1" transform="translate(144.17 111.779)"/></g>
+</g>
+<g class="a38">
+<g id="o4"><use xlink:href="#rg1" transform="translate(148.374 101.631)"/></g>
+</g>
+<g class="a39">
+<g id="o3"><use xlink:href="#rg1" transform="translate(150.938 90.95)"/></g>
+</g>
+<g class="a40">
+<g id="o2"><use xlink:href="#rg1" transform="translate(151.8 80)"/></g>
+</g>
+</g>
+</svg>

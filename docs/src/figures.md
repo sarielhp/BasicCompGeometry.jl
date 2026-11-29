@@ -128,14 +128,22 @@ movie("output/orbit.html"; outputs=(:svg, :html), fps=10, width=300, height=300)
 end
 ```
 
-The frames are converted once by the native SVG writer, and objects shared by
-several frames are stored once. The `.svg` output is a single animated SVG
-(CSS keyframes, no script) that plays in browsers; the `.html` output is a
-self-contained player with play, pause, step, scrub, speed, loop and captions
-(keys: space, arrows, Home, End; `#frame=k` in the URL opens frame `k`). `:ipe`
-and `:pdf` in `outputs` also keep the frames as an Ipe document. `encode_movie`,
-`movie_svg`, and `movie_html` expose the steps, and `decode_movie` and
-`movie_frames` read the frames back. The [polar bisectory
+![The orbit movie: a mark circling once in 40 frames](figs/orbit_movie.svg)
+
+The frames are converted once by the native SVG writer. An object shared by
+several frames is stored once, and objects that are the same drawing moved or
+turned (a translated shape, a group drawn with `ipe_group(...; matrix)`, a label)
+share one definition (`rigid = false` turns this off). The `.svg` output is a
+single animated SVG (CSS keyframes, no script) that plays in browsers, also as an
+image, as above; above 4 MB it warns and recommends the player. The `.html`
+output is a self-contained player with play, pause, step, scrub, speed, loop and
+captions (keys: space, arrows, Home, End; `#frame=k` in the URL opens frame `k`);
+it keeps only the current frame's objects in its SVG. `:ipe` and `:pdf` in
+`outputs` also keep the frames as an Ipe document.
+
+`write_movie_svg` and `write_movie_html` write either output from a canvas or from
+the `MovieData` of `encode_movie`; `movie_svg` and `movie_html` return the text,
+and `decode_movie` and `movie_frames` read the frames back. The [polar bisectory
 example](examples/polar_bisectory.md) animates three of its pages this way.
 
 ## Low-level page coordinates
